@@ -13,6 +13,8 @@ function hZombieCity(x, z) {
 	const NAV_SIZE = 73;
 	const NAV_COUNT = NAV_SIZE * NAV_SIZE;
 	const NAV_DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+	const MAX_ZOMBIES = 72;
+	const ZOMBIE_SPEED = 4.32;
 	const ZOMBIE_SPAWNS = [
 		[-75, -90], [75, -90], [-75, 90], [75, 90],
 		[-75, -25], [75, 25], [-25, 75], [25, -75],
@@ -24,14 +26,6 @@ function hZombieCity(x, z) {
 	for (const x of [-125, -75, -25, 25, 75, 125]) {
 		for (const z of [-125, -75, -25, 25, 75, 125]) ZOMBIE_SPAWNS.push([x, z]);
 	}
-	const material = {
-		skin: new THREE.MeshLambertMaterial({ color: 0x64705b }),
-		darkSkin: new THREE.MeshLambertMaterial({ color: 0x3c4539 }),
-		coat: new THREE.MeshLambertMaterial({ color: 0x454b4d }),
-		coatLight: new THREE.MeshLambertMaterial({ color: 0x73736a }),
-		pants: new THREE.MeshLambertMaterial({ color: 0x333a39 }),
-		eyes: new THREE.MeshBasicMaterial({ color: 0xc23420 })
-	};
 	const actors = new Map();
 	let zombies = [];
 	let state = createState();
@@ -45,36 +39,13 @@ function hZombieCity(x, z) {
 	}
 
 	function makeZombie(id, x, z, health) {
-		const root = new THREE.Group();
-		const part = (w, h, d, px, py, pz, mat) => {
-			const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-			mesh.position.set(px, py, pz);
-			root.add(mesh);
-			return mesh;
-		};
-		const limb = (px, py, mat) => {
-			const pivot = new THREE.Group();
-			pivot.position.set(px, py, 0);
-			pivot.add(new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.82, 0.27), mat));
-			pivot.children[0].position.y = -0.39;
-			root.add(pivot);
-			return pivot;
-		};
-		part(0.65, 0.88, 0.42, 0, 1.25, 0, material.coat);
-		part(0.72, 0.18, 0.45, 0, 1.63, 0, material.coatLight);
-		part(0.4, 0.44, 0.38, 0, 1.98, 0.02, material.skin);
-		part(0.3, 0.08, 0.1, 0, 2.01, 0.22, material.darkSkin);
-		part(0.07, 0.055, 0.035, -0.1, 2.08, 0.22, material.eyes);
-		part(0.07, 0.055, 0.035, 0.1, 2.08, 0.22, material.eyes);
-		const arms = [limb(-0.43, 1.63, material.skin), limb(0.43, 1.63, material.darkSkin)];
-		const legs = [limb(-0.18, 0.83, material.pants), limb(0.18, 0.83, material.pants)];
-		part(0.23, 0.16, 0.36, -0.18, 0.05, 0.09, material.coat);
-		part(0.23, 0.16, 0.36, 0.18, 0.05, 0.09, material.coat);
+		const root = mk(0x687260, 0x4b5244);
+		root.userData.aR.remove(...root.userData.aR.children.slice(4));
 		root.position.set(x, hAt(x, z), z);
 		root.rotation.y = Math.atan2(P.x - x, P.z - z);
-		root.userData = { arms, legs, phase: (id * 1.73) % 6.28 };
+		root.userData.ph = (id * 1.73) % 6.28;
 		scene.add(root);
-		return { id, x, z, destX: x, destZ: z, hp: health, mesh: root, cooldown: 0, target: 0, speed: 2, phase: root.userData.phase };
+		return { id, x, z, destX: x, destZ: z, hp: health, mesh: root, cooldown: 0, target: 0, speed: ZOMBIE_SPEED };
 	}
 
 	function removeZombie(zombie) {
@@ -291,27 +262,50 @@ function hZombieCity(x, z) {
 	}
 
 	function spawnPoint(players) {
-		let best = ZOMBIE_SPAWNS[0];
+		let best = null;
 		let bestScore = -Infinity;
-		for (const point of ZOMBIE_SPAWNS) {
+		for (let attempt = 0; attempt < 48; attempt++) {
+			const player = players[Math.floor(Math.random() * players.length)];
+			const angle = Math.random() * Math.PI * 2;
+			const radius = 18 + Math.random() * 12;
+			const point = [
+				Math.max(-144, Math.min(144, player.x + Math.cos(angle) * radius)),
+				Math.max(-144, Math.min(144, player.z + Math.sin(angle) * radius))
+			];
 			if (!isCityCellOpen(point[0], point[1])) continue;
 			let nearest = Infinity;
 			for (const player of players) nearest = Math.min(nearest, Math.hypot(point[0] - player.x, point[1] - player.z));
-			if (nearest < 34) continue;
-			const score = -Math.abs(nearest - 58);
+			if (nearest < 14) continue;
+			if (zombies.some(zombie => Math.hypot(point[0] - zombie.x, point[1] - zombie.z) < 4.5)) continue;
+			const score = -Math.abs(nearest - 24);
 			if (score > bestScore) {
 				bestScore = score;
 				best = point;
 			}
 		}
-		return best;
+		if (best) return best;
+		for (const point of ZOMBIE_SPAWNS) {
+			if (!isCityCellOpen(point[0], point[1])) continue;
+			let nearest = Infinity;
+			for (const player of players) nearest = Math.min(nearest, Math.hypot(point[0] - player.x, point[1] - player.z));
+			if (nearest < 14 || zombies.some(zombie => Math.hypot(point[0] - zombie.x, point[1] - zombie.z) < 4.5)) continue;
+			const score = -Math.abs(nearest - 24);
+			if (score > bestScore) {
+				bestScore = score;
+				best = point;
+			}
+		}
+		if (best) return best;
+		const fallback = ZOMBIE_SPAWNS.find(point => isCityCellOpen(point[0], point[1]));
+		if (fallback) return fallback;
+		return [0, 0];
 	}
 
 	function addZombie(players) {
 		const point = spawnPoint(players);
 		const health = 90 + state.wave * 24;
 		const zombie = makeZombie(state.nextId++, point[0], point[1], health);
-		zombie.speed = Math.min(3.2, 1.75 + state.wave * 0.07);
+		zombie.speed = ZOMBIE_SPEED;
 		zombies.push(zombie);
 		actors.set(zombie.id, zombie);
 	}
@@ -421,13 +415,14 @@ function hZombieCity(x, z) {
 		const nz = zombie.z + dz / length * step;
 		if (isCityCellOpen(nx, zombie.z)) zombie.x = nx;
 		if (isCityCellOpen(zombie.x, nz)) zombie.z = nz;
+		zombie.moving = step > 0.08;
 		zombie.target = player.id;
 		zombie.mesh.rotation.y = Math.atan2(player.x - zombie.x, player.z - zombie.z);
 	}
 
 	function nextWave() {
 		state.wave++;
-		state.queue = Math.min(26, 4 + state.wave * 2 + Math.floor(Object.keys(peers).length / 2));
+		state.queue = Math.min(MAX_ZOMBIES, 24 + state.wave * 12 + Math.floor(Object.keys(peers).length / 2));
 		state.spawnTimer = 0.2;
 		state.intermission = 0;
 	}
@@ -465,7 +460,7 @@ function hZombieCity(x, z) {
 			if (state.spawnTimer <= 0 && players.length) {
 				addZombie(players);
 				state.queue--;
-				state.spawnTimer = 1.05;
+				state.spawnTimer = 0.22;
 			}
 		} else if (!zombies.length) {
 			state.intermission = 7;
@@ -473,7 +468,10 @@ function hZombieCity(x, z) {
 
 		for (const zombie of [...zombies]) {
 			zombie.cooldown = Math.max(0, zombie.cooldown - dt);
-			if (!players.length) continue;
+			if (!players.length) {
+				zombie.moving = false;
+				continue;
+			}
 			let target = players[0];
 			for (const candidate of players) {
 				if (Math.hypot(candidate.x - zombie.x, candidate.z - zombie.z) < Math.hypot(target.x - zombie.x, target.z - zombie.z)) target = candidate;
@@ -490,7 +488,7 @@ function hZombieCity(x, z) {
 	}
 
 	function applySnapshot(message) {
-		if (!Number.isInteger(message.w) || message.w < 0 || !Array.isArray(message.z) || message.z.length > 32 || !Array.isArray(message.k)) return;
+		if (!Number.isInteger(message.w) || message.w < 0 || !Array.isArray(message.z) || message.z.length > MAX_ZOMBIES || !Array.isArray(message.k)) return;
 		state.wave = message.w;
 		state.queue = Number.isInteger(message.q) && message.q >= 0 ? message.q : 0;
 		state.intermission = Number.isFinite(message.i) ? Math.max(0, message.i) : 0;
@@ -526,19 +524,17 @@ function hZombieCity(x, z) {
 	}
 
 	function animateZombies(dt) {
-		const now = performance.now() * 0.006;
 		for (const zombie of zombies) {
 			if (!isHost) {
 				zombie.x += (zombie.destX - zombie.x) * Math.min(1, dt * 12);
 				zombie.z += (zombie.destZ - zombie.z) * Math.min(1, dt * 12);
 			}
 			const mesh = zombie.mesh;
-			const walk = now + zombie.phase;
-			mesh.position.set(zombie.x, hAt(zombie.x, zombie.z) + Math.abs(Math.sin(walk)) * 0.045, zombie.z);
-			mesh.userData.arms[0].rotation.x = 0.65 + Math.sin(walk) * 0.18;
-			mesh.userData.arms[1].rotation.x = 0.65 - Math.sin(walk) * 0.18;
-			mesh.userData.legs[0].rotation.x = Math.sin(walk) * 0.28;
-			mesh.userData.legs[1].rotation.x = -Math.sin(walk) * 0.28;
+			const moving = zombie.moving || Math.hypot(zombie.destX - zombie.x, zombie.destZ - zombie.z) > 0.08;
+			anim(mesh, zombie.x, zombie.z, hAt(zombie.x, zombie.z) + Math.abs(Math.sin(mesh.userData.ph)) * 0.045, mesh.rotation.y, moving, dt);
+			const reach = Math.sin(mesh.userData.ph) * 0.12;
+			mesh.userData.aL.rotation.x = -1.05 + reach;
+			mesh.userData.aR.rotation.x = -1.05 - reach;
 		}
 	}
 
