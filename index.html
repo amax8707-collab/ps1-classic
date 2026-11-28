@@ -1,5 +1,6 @@
 <!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Snowfield</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="zombie-mode.js" defer></script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -89,7 +90,7 @@ const SNOW3_HILLS=[[-46,-44,32,12],[46,-44,32,12.5],[-46,44,32,12.5],[46,44,32,1
 const hSnow3=(x,z)=>{const e=Math.max(Math.abs(x),Math.abs(z)),r=Math.hypot(x,z),noise=(vn(x/24+11,z/24+4)-.5)*.8+(vn(x/10,z/10)-.5)*.18,hills=SNOW3_HILLS.reduce((v,[cx,cz,rad,height])=>v+height*(1-ss(rad*.38,rad,Math.hypot(x-cx,z-cz))),0);return noise-1.2*(1-ss(0,36,r))+hills+ss(90,100,e)*22};
 const hMel=(x,z)=>{const e=Math.max(Math.abs(x),Math.abs(z)),st=u=>{const f=Math.floor(u);return(f+ss(.35,.65,u-f))*2.4};return ss(54,96,-z)*(15+vn(x/22+4,z/22)*5)+ss(54,96,z)*(12+vn(x/18+8,z/18)*4)+st(ss(66,98,-x)*5.5)*1.1+vn(x/6,z/6)*.25*ss(60,80,e)+ss(HW-6,HW,e)*22};
 const hRuin=(x,z)=>{const e=Math.max(Math.abs(x),Math.abs(z));let h=vn(x/10+5,z/10+5)*1.4+vn(x/4,z/4)*.3;for(const[cx,cz,r]of[[-10,-30,5],[12,10,5.5],[-22,-12,4.5],[34,-10,5],[5,24,4.5],[-34,-22,5],[-4,-14,3.5],[24,-34,4]]){const d=Math.hypot(x-cx,z-cz);h+=-1.6*(1-ss(0,r,d))+.4*ss(r*.7,r,d)*(1-ss(r,r*1.5,d))}for(const[hx,hz,r,hh]of [[-14,-6,10,4.5],[16,-8,9,5],[-2,14,8,3.5],[-38,-14,8,4],[-28,36,8,4],[4,-32,8,4.5],[28,26,8,3.5]]){const d=Math.hypot(x-hx,z-hz);h+=hh*(1-ss(0,r,d))*(.85+.3*vn(x/8+9,z/8+2))}return h+ss(44,50,e)*22};
-const TFM={},hAt0=(x,z)=>MAPK=='inf'?hSnow(x,z):MAPK=='snow3'?hSnow3(x,z):MAPK=='mel'?hMel(x,z):MAPK=='ruin'?hRuin(x,z):ss(44,50,Math.max(Math.abs(x),Math.abs(z)))*22;
+const TFM={},hAt0=(x,z)=>MAPK=='zcity'?hZombieCity(x,z):MAPK=='inf'?hSnow(x,z):MAPK=='snow3'?hSnow3(x,z):MAPK=='mel'?hMel(x,z):MAPK=='ruin'?hRuin(x,z):ss(44,50,Math.max(Math.abs(x),Math.abs(z)))*22;
 const hAt=(x,z)=>{let h=hAt0(x,z);const T=TFM[MAPK];if(T)for(const r of T){const dx=Math.max(r[0]-x,0,x-r[1]),dz=Math.max(r[2]-z,0,z-r[3]),d=Math.hypot(dx,dz);if(d<3.5)h+=(r[4]-h)*(1-ss(0,3.5,d))}return h};
 const DK={fwd:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD',sneak:'CapsLock',sprint:'ShiftLeft',jump:'Space',fire:'KeyF',aim:'KeyC',reload:'KeyR',weapon1:'Digit1',weapon2:'Digit2',weapon3:'Digit3',weapon4:'Digit4',view:'KeyZ',map:'KeyQ',grenade:'KeyG',interact:'KeyE',scoreboard:'Tab',camLeft:'ArrowLeft',camRight:'ArrowRight',night:'KeyN'},RES=[48,90,24,15],DFs=[{see:.75,det:.7,dmg:.6,sc:.75},{see:1,det:1,dmg:1,sc:1},{see:1.3,det:1.4,dmg:1.5,sc:1.5}];let PU=[],kmap={};const DEF={sens:1,post:true,crt:true,night:false,vol:1,fov:62,inv:false,fogm:1,snow:true,map:true,fps:false,fpv:false,bright:1,smooth:false,diff:1,res:0,skin:0,keys:{...DK}},S={...DEF,name:'Snake'};try{Object.assign(S,JSON.parse(localStorage.ps1s||'{}'))}catch(e){}S.keys={...DK,...(S.keys||{})};BIND();
 S.keys={...DK,...S.keys};BIND();S.best=S.best||{};const save=()=>{try{localStorage.ps1s=JSON.stringify(S)}catch(e){}};
