@@ -125,7 +125,7 @@ const OPEN_CARS=[],OPEN_ROADS=[],OPEN_BUSINESSES=[],OPEN_MATS={},OPEN_CAR_GEOMET
 let openCurrentCar=null,openCarSpeed=0,openStoreMenu='market';
 const OPEN_JOB_TYPES={courier:{name:'KURIER',reward:300},taxi:{name:'TAXI',reward:450},mechanic:{name:'PANNENHILFE',reward:500},security:{name:'NACHTWACHE',reward:650},race:{name:'STADTRENNEN',reward:1200}},OPEN_JOB_TARGETS=[[-800,-400],[-600,600],[-400,-800],[-200,800],[200,-800],[400,600],[600,-400],[800,200],[-800,200],[600,800],[-600,-800],[400,-600]],OPEN_RACE_ROUTE=[[0,0],[400,0],[400,-400],[200,-400],[200,400]],OPEN_SECURITY_ROUTE=[[-400,-400],[-400,400],[400,400]];
 const OPEN_MISSIONS=[{id:'nightCourier',name:'NACHTKURIER',x:600,z:-400,reward:750},{id:'supplyRun',name:'VERSORGUNGSFAHRT',x:-800,z:200,reward:900},{id:'dataPickup',name:'DATENABHOLUNG',x:800,z:600,reward:1250}],OPEN_VEHICLES=[{id:'compact',name:'KLEINWAGEN',price:3500,speed:22,color:0xd94b3d},{id:'sport',name:'SPORTWAGEN',price:8500,speed:30,color:0x2f73b9},{id:'offroad',name:'GELÄNDEWAGEN',price:6500,speed:24,color:0x667344}];
-const OPEN_MISSION=OPEN_MISSIONS[0],OPEN_ROBBERY={x:-200,z:200},OPEN_HEIST_ESCAPE={x:520,z:-520},OPEN_APARTMENT={x:0,z:632};
+const OPEN_MISSION=OPEN_MISSIONS[0],OPEN_ROBBERY={x:-800,z:-400},OPEN_HEIST_ESCAPE={x:520,z:-520},OPEN_APARTMENT={x:0,z:432};
 let OPEN_STATE={money:2500,bank:0,mission:0,missionsDone:[],activeMission:null,heist:null,robberyReady:true,robberyReadyAt:0,apartmentOwned:false,apartmentTier:0,phoneOpen:false,inCar:false,fuel:100,food:0,vehicleOwned:false,ownedVehicles:[],selectedVehicle:'compact',jobsDone:0,activeJob:null};
 try{Object.assign(OPEN_STATE,JSON.parse(localStorage.snowfieldOpenLobby||'{}'))}catch(e){}
 OPEN_STATE.inCar=false;OPEN_STATE.phoneOpen=false;OPEN_STATE.money=Math.max(0,Number(OPEN_STATE.money)||0);OPEN_STATE.bank=Math.max(0,Number(OPEN_STATE.bank)||0);OPEN_STATE.fuel=Math.max(0,Math.min(100,Number(OPEN_STATE.fuel)||0));OPEN_STATE.food=Math.max(0,Number(OPEN_STATE.food)||0);OPEN_STATE.jobsDone=Math.max(0,Number(OPEN_STATE.jobsDone)||0);OPEN_STATE.mission=Math.max(0,Number(OPEN_STATE.mission)||0);OPEN_STATE.missionsDone=Array.isArray(OPEN_STATE.missionsDone)?[...new Set(OPEN_STATE.missionsDone.filter(id=>OPEN_MISSIONS.some(m=>m.id===id)))]:[];if(OPEN_STATE.mission>0&&!OPEN_STATE.missionsDone.includes('nightCourier'))OPEN_STATE.missionsDone.push('nightCourier');OPEN_STATE.mission=OPEN_STATE.missionsDone.includes('nightCourier')?1:0;OPEN_STATE.ownedVehicles=Array.isArray(OPEN_STATE.ownedVehicles)?[...new Set(OPEN_STATE.ownedVehicles.filter(id=>OPEN_VEHICLES.some(v=>v.id===id)))]:OPEN_STATE.vehicleOwned?['compact']:[];OPEN_STATE.vehicleOwned=OPEN_STATE.ownedVehicles.length>0;OPEN_STATE.selectedVehicle=OPEN_STATE.ownedVehicles.includes(OPEN_STATE.selectedVehicle)?OPEN_STATE.selectedVehicle:OPEN_STATE.ownedVehicles[0]||'compact';OPEN_STATE.apartmentTier=Math.max(0,Math.min(2,Math.floor(Number(OPEN_STATE.apartmentTier)||0)));if(OPEN_STATE.apartmentOwned&&OPEN_STATE.apartmentTier===0)OPEN_STATE.apartmentTier=1;OPEN_STATE.apartmentOwned=OPEN_STATE.apartmentTier>0;OPEN_STATE.robberyReadyAt=Math.max(0,Number(OPEN_STATE.robberyReadyAt)||0);OPEN_STATE.robberyReady=Date.now()>=OPEN_STATE.robberyReadyAt; 
@@ -248,23 +248,36 @@ forest(260,(x,z,r)=>(Math.abs(x)>64||Math.abs(z)>54)&&!(x>58&&Math.abs(z)<10)&&c
 BF.openlobby=()=>{
  OPEN_CARS.length=0;OPEN_ROADS.length=0;OPEN_BUSINESSES.length=0;OPEN_RACE_MARKERS.length=0;
  const businesses=[
-  {id:'market',name:'Lebensmittelmarkt',sign:'MARKT',x:-200,z:-200,w:52,d:50,color:0x536d58},
-  {id:'clothing',name:'Kleidungsladen',sign:'MODE',x:200,z:-200,w:52,d:50,color:0x635b78},
-  {id:'bank',name:'Stadtbank',sign:'BANK',x:-200,z:200,w:52,d:50,color:0x596c78},
-  {id:'fuel',name:'Tankstelle',sign:'TANK',x:200,z:200,w:52,d:50,color:0x796548},
-  {id:'dealer',name:'Fahrzeughandel',sign:'AUTO',x:400,z:-200,w:58,d:54,color:0x66706c},
-  {id:'jobs',name:'Arbeitsamt',sign:'JOBS',x:0,z:400,w:52,d:50,color:0x536a6f},
-  {id:'apartment',name:'Apartmenthaus',sign:'WOHNEN',x:0,z:600,w:52,d:50,color:0x6c6654},
-  {id:'garage',name:'Stadtgarage',sign:'GARAGE',x:400,z:200,w:56,d:52,color:0x56635f}
+  {id:'market',name:'Lebensmittelmarkt',sign:'MARKT',x:-800,z:-800,w:52,d:50,color:0x536d58},
+  {id:'clothing',name:'Kleidungsladen',sign:'MODE',x:-400,z:-800,w:52,d:50,color:0x635b78},
+  {id:'bank',name:'Stadtbank',sign:'BANK',x:-800,z:-400,w:52,d:50,color:0x596c78},
+  {id:'fuel',name:'Tankstelle',sign:'TANK',x:-400,z:-400,w:52,d:50,color:0x796548},
+  {id:'dealer',name:'Fahrzeughandel',sign:'AUTO',x:0,z:-800,w:58,d:54,color:0x66706c},
+  {id:'jobs',name:'Arbeitsamt',sign:'JOBS',x:0,z:0,w:52,d:50,color:0x536a6f},
+  {id:'apartment',name:'Apartmenthaus',sign:'WOHNEN',x:0,z:400,w:52,d:50,color:0x6c6654},
+  {id:'garage',name:'Stadtgarage',sign:'GARAGE',x:400,z:-400,w:56,d:52,color:0x56635f}
  ];
  const lanes=[];for(let n=-900;n<=900;n+=200)lanes.push(n);
- const roadVertices=[],addRoad=(x,z,w,d)=>{
-  OPEN_ROADS.push([x,z,w,d]);const x0=x-w/2,x1=x+w/2,z0=z-d/2,z1=z+d/2,y=.16;
-  roadVertices.push(x0,y,z0,x0,y,z1,x1,y,z1,x0,y,z0,x1,y,z1,x1,y,z0)
+ const roadVertices=[],sidewalkVertices=[],markingVertices=[],addRect=(vertices,x,z,w,d,y)=>{
+  const x0=x-w/2,x1=x+w/2,z0=z-d/2,z1=z+d/2;
+  vertices.push(x0,y,z0,x0,y,z1,x1,y,z1,x0,y,z0,x1,y,z1,x1,y,z0)
+ },addRoad=(x,z,w,d)=>{
+  OPEN_ROADS.push([x,z,w,d]);addRect(roadVertices,x,z,w,d,.16)
  };
- lanes.forEach(z=>addRoad(0,z,1800,18));
- for(const x of lanes)for(let i=0;i<lanes.length-1;i++){const z0=lanes[i],z1=lanes[i+1];addRoad(x,(z0+z1)/2,18,z1-z0-18)}
- const streetGeo=new THREE.BufferGeometry();streetGeo.setAttribute('position',new THREE.Float32BufferAttribute(roadVertices,3));streetGeo.computeVertexNormals();CG.add(new THREE.Mesh(streetGeo,L({color:0x303a37})));
+ lanes.forEach(z=>{
+  addRoad(0,z,1800,12);
+  for(const side of[-1,1]){addRect(sidewalkVertices,0,z+side*8.15,1800,4.3,.46);addRect(sidewalkVertices,0,z+side*5.95,1800,.35,.30)}
+  for(let x=-894;x<=894;x+=12)addRect(markingVertices,x,z,4,.16,.18);
+ });
+ for(const x of lanes)for(let i=0;i<lanes.length-1;i++){
+  const z0=lanes[i],z1=lanes[i+1],mid=(z0+z1)/2,length=z1-z0;
+  addRoad(x,mid,12,length);
+  for(const side of[-1,1]){addRect(sidewalkVertices,x+side*8.15,mid,4.3,length,.46);addRect(sidewalkVertices,x+side*5.95,mid,.35,length,.30)}
+  for(let z=z0+6;z<z1-6;z+=12)addRect(markingVertices,x,z,.16,4,.18);
+ }
+ const roadGeo=new THREE.BufferGeometry();roadGeo.setAttribute('position',new THREE.Float32BufferAttribute(roadVertices,3));roadGeo.computeVertexNormals();CG.add(new THREE.Mesh(roadGeo,L({color:0x303a37,side:THREE.DoubleSide})));
+ const sidewalkGeo=new THREE.BufferGeometry();sidewalkGeo.setAttribute('position',new THREE.Float32BufferAttribute(sidewalkVertices,3));sidewalkGeo.computeVertexNormals();CG.add(new THREE.Mesh(sidewalkGeo,L({color:0x777d78,side:THREE.DoubleSide})));
+ const markingGeo=new THREE.BufferGeometry();markingGeo.setAttribute('position',new THREE.Float32BufferAttribute(markingVertices,3));markingGeo.computeVertexNormals();CG.add(new THREE.Mesh(markingGeo,L({color:0xd9ddd5,side:THREE.DoubleSide})));
  box(0,.04,0,180,.05,180,0x59645f,false);
  const colors=[0x626e69,0x7a7668,0x596878,0x8b8170,0x4f6460],plots=Object.create(null),unit=new THREE.Object3D(),cityGeo=new THREE.BoxGeometry(1,1,1);
  const addBuilding=(x,z,w,d,h,c)=>{
@@ -287,33 +300,50 @@ BF.openlobby=()=>{
   instances.forEach((v,i)=>mesh.setMatrixAt(i,v[5]));mesh.instanceMatrix.needsUpdate=true;mesh.frustumCulled=false;CG.add(mesh)
  }
  businesses.forEach(b=>addOpenBusiness(b));
+ const parkingVertices=[],parkingLines=[],shopWalkVertices=[],addParkedCar=(x,z,color)=>{
+  const y=hAt(x,z),g=new THREE.Group(),mesh=new THREE.Mesh(openCarGeometry(color),OPEN_CAR_MATERIAL);
+  g.add(mesh);g.position.set(x,y,z);g.rotation.y=Math.PI/2;CG.add(g)
+ };
+ businesses.forEach((b,i)=>{
+  const frontZ=b.z+b.d/2+4,lotZ=b.z+b.d/2+24,walkX=b.x+b.w/2+4,roadZ=b.z+100;
+  addRect(shopWalkVertices,b.x,frontZ,b.w+6,6,.46);
+  addRect(parkingVertices,b.x,lotZ,b.w+4,16,.20);
+  for(const x of[b.x-24,b.x-8,b.x+8,b.x+24])addRect(parkingLines,x,lotZ,.18,15,.22);
+  for(const z of[lotZ-7.5,lotZ+7.5])addRect(parkingLines,b.x,z,b.w+2,.18,.22);
+  addRect(shopWalkVertices,walkX,(frontZ+roadZ-8.15)/2,2.4,roadZ-8.15-frontZ,.46);
+  if(i%2===0){addParkedCar(b.x-16,lotZ,[0x2f73b9,0xc5a84a,0xe8ece9,0x26282b][i%4]);addParkedCar(b.x+16,lotZ,[0xd94b3d,0x667344,0x2f73b9,0xe8ece9][i%4])}
+ });
+ const parkingGeo=new THREE.BufferGeometry();parkingGeo.setAttribute('position',new THREE.Float32BufferAttribute(parkingVertices,3));parkingGeo.computeVertexNormals();CG.add(new THREE.Mesh(parkingGeo,L({color:0x414844,side:THREE.DoubleSide})));
+ const parkingLineGeo=new THREE.BufferGeometry();parkingLineGeo.setAttribute('position',new THREE.Float32BufferAttribute(parkingLines,3));parkingLineGeo.computeVertexNormals();CG.add(new THREE.Mesh(parkingLineGeo,L({color:0xe5e5db,side:THREE.DoubleSide})));
+ const shopWalkGeo=new THREE.BufferGeometry();shopWalkGeo.setAttribute('position',new THREE.Float32BufferAttribute(shopWalkVertices,3));shopWalkGeo.computeVertexNormals();CG.add(new THREE.Mesh(shopWalkGeo,L({color:0x777d78,side:THREE.DoubleSide})));
  const pump=businesses.find(b=>b.id=='fuel');pump.pumpX=pump.x;pump.pumpZ=pump.z+pump.d/2+14;
  for(const dx of[-9,9])box(pump.x+dx,0,pump.pumpZ,1.5,2.4,1.5,0xc85b3e,true);
- const carColors=[0xd94b3d,0x2f73b9,0xe8ece9,0x26282b,0xc5a84a],parked=[[-800,-121],[-600,-121],[-400,-121],[-200,-121],[0,-121],[200,-121],[600,-121],[800,-121],[0,121],[400,-150]];
- parked.forEach(([x,z],i)=>addOpenCar(x,z,carColors[i%carColors.length],i==parked.length-1));
+ const carColors=[0xd94b3d,0x2f73b9,0xe8ece9,0x26282b,0xc5a84a];
+ const dealerBusiness=businesses.find(b=>b.id=='dealer');addOpenCar(dealerBusiness.x,dealerBusiness.z+dealerBusiness.d/2+24,carColors[0],true);
  OPEN_TRAFFIC.length=0;
  OPEN_PEDESTRIANS.length=0;
  for(let i=0;i<14;i++){
   const vertical=i%2===0,lane=lanes[(i*3+1)%lanes.length];
-  const direction=i%4<2?1:-1;
+   const direction=i%4<2?1:-1;
    const offset=-900+((i*137)%1800);
-   const x=vertical?lane+direction*5:offset;
-   const z=vertical?offset:lane+direction*5;
+   const x=vertical?lane+direction*2.8:offset;
+   const z=vertical?offset:lane-direction*2.8;
   const y=hAt(x,z),color=carColors[i%carColors.length];
   const g=new THREE.Group(),mesh=new THREE.Mesh(openCarGeometry(color),OPEN_CAR_MATERIAL);g.add(mesh);
-  g.position.set(x,y,z);g.rotation.y=vertical?(direction>0?0:Math.PI):(direction>0?Math.PI/2:-Math.PI/2);CG.add(g);
-  OPEN_TRAFFIC.push({x,z,y,m:g,vertical,direction,speed:5+rnd()*4});
+   g.position.set(x,y,z);g.rotation.y=vertical?(direction>0?Math.PI:0):(direction>0?-Math.PI/2:Math.PI/2);CG.add(g);
+   OPEN_TRAFFIC.push({x,z,y,m:g,vertical,direction,speed:7+rnd()*4,lane});
  }
  const pedestrianColors=[0x3b4a35,0x6a4a35,0x7a4a70,0x4a5a7a,0x806c46];
  for(let i=0;i<24;i++){
   const lane=lanes[(i*5+2)%lanes.length];
   const horizontal=i%2===0;
-  const side=i%4<2?-1:1;
-  const x=horizontal?(-820+(i*73)%1640):lane+side*18;
-  const z=horizontal?lane+side*18:(-820+(i*73)%1640);
+   const sidewalkSide=i%4<2?-1:1,direction=i%3===0?-1:1;
+   const offset=-820+(i*73)%1640;
+   const x=horizontal?offset:lane+sidewalkSide*8.15;
+   const z=horizontal?lane+sidewalkSide*8.15:offset;
   const y=hAt(x,z),skin=SKINS[i%SKINS.length];
   const m=mk(pedestrianColors[i%pedestrianColors.length],skin.h);m.position.set(x,y,z);m.rotation.y=rnd()*TAU;CG.add(m);
-  OPEN_PEDESTRIANS.push({x,z,y,m,horizontal,side,speed:1.1+rnd()*1.3,turnTime:2+rnd()*5,angle:rnd()*TAU});
+   OPEN_PEDESTRIANS.push({x,z,y,m,horizontal,side:direction,sidewalkSide,speed:1.1+rnd()*1.3,turnTime:2+rnd()*5,angle:rnd()*TAU});
  }
  const markers=[['mission',OPEN_MISSION.x,OPEN_MISSION.z,0x7CFC9A],['robbery',OPEN_ROBBERY.x,OPEN_ROBBERY.z,0xffb35c],['apartment',OPEN_APARTMENT.x,OPEN_APARTMENT.z,0x8caaff],['safehouse',520,-520,0x9ec8ff]];
  for(const[name,x,z,c]of markers){const marker=new THREE.Mesh(new THREE.CylinderGeometry(3,3,7,10),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.38,depthWrite:false}));marker.position.set(x,hAt(x,z)+3.5,z);marker.name='open_'+name;CG.add(marker);OPEN_WORLD_MARKERS[name]=marker}
@@ -607,14 +637,14 @@ function openLobbyTick(dt){
    if(pedestrian.turnTime<=0){pedestrian.turnTime=2+rnd()*6;pedestrian.side=pedestrian.side*-1;pedestrian.angle+=pedestrian.side>0?Math.PI/2:-Math.PI/2}
    if(pedestrian.horizontal){
     pedestrian.x+=pedestrian.side*pedestrian.speed*dt;
-    if(pedestrian.x>820||pedestrian.x<-820)pedestrian.side*= -1;
-    pedestrian.angle=pedestrian.side>0?Math.PI/2:-Math.PI/2;
+    if(pedestrian.x>820||pedestrian.x<-820){pedestrian.x=Math.max(-820,Math.min(820,pedestrian.x));pedestrian.side*= -1}
+    pedestrian.angle=pedestrian.side>0?-Math.PI/2:Math.PI/2;
    }else{
     pedestrian.z+=pedestrian.side*pedestrian.speed*dt;
-    if(pedestrian.z>820||pedestrian.z<-820)pedestrian.side*= -1;
+    if(pedestrian.z>820||pedestrian.z<-820){pedestrian.z=Math.max(-820,Math.min(820,pedestrian.z));pedestrian.side*= -1}
     pedestrian.angle=pedestrian.side>0?0:Math.PI;
    }
-   pedestrian.y=hAt(pedestrian.x,pedestrian.z);
+   pedestrian.y=.46;
    anim(pedestrian.m,pedestrian.x,pedestrian.z,pedestrian.y,pedestrian.angle,1,dt);
   });
  }
