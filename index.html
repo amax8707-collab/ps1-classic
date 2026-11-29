@@ -121,7 +121,7 @@ function room(x,z,w,d,h,c,rc,door,g=2.6,dh=2.4,kind,noLadder=false){const t=.6,y
   for(let k=.4;k<lh;k+=.45)box(lx,y+k,lz,nz?.7:.06,.06,nz?.06:.7,LC,false);
   const bx=x+nx*(off+1.3),bz=z+nz*(off+1.3);LAD.push({nx,nz,g:hAt(bx,bz),top,bx,bz,cx:x+nx*(off+.65),cz:z+nz*(off+.65),tx:x+nx*(off-.1),tz:z+nz*(off-.1),ix:x+nx*(off-1.1),iz:z+nz*(off-1.1),ex:x+nx*(off+2),ez:z+nz*(off+2)})}
  ROOMS.push({x,z,w,d,door,g,y,fl});const o={x,z,w,d,roof:rf,mt:{}};HOUSES.push(o);return o}
-const OPEN_CARS=[],OPEN_ROADS=[],OPEN_BUSINESSES=[],OPEN_MATS={},OPEN_CAR_GEOMETRIES={},OPEN_RACE_MARKERS=[],OPEN_WORLD_MARKERS={},OPEN_CAR_MATERIAL=L({vertexColors:true});
+const OPEN_CARS=[],OPEN_ROADS=[],OPEN_BUSINESSES=[],OPEN_MATS={},OPEN_CAR_GEOMETRIES={},OPEN_RACE_MARKERS=[],OPEN_WORLD_MARKERS={},OPEN_TRAFFIC=[],OPEN_PEDESTRIANS=[],OPEN_CAR_MATERIAL=L({vertexColors:true});
 let openCurrentCar=null,openCarSpeed=0,openStoreMenu='market';
 const OPEN_JOB_TYPES={courier:{name:'KURIER',reward:300},taxi:{name:'TAXI',reward:450},mechanic:{name:'PANNENHILFE',reward:500},security:{name:'NACHTWACHE',reward:650},race:{name:'STADTRENNEN',reward:1200}},OPEN_JOB_TARGETS=[[-800,-400],[-600,600],[-400,-800],[-200,800],[200,-800],[400,600],[600,-400],[800,200],[-800,200],[600,800],[-600,-800],[400,-600]],OPEN_RACE_ROUTE=[[0,0],[400,0],[400,-400],[200,-400],[200,400]],OPEN_SECURITY_ROUTE=[[-400,-400],[-400,400],[400,400]];
 const OPEN_MISSIONS=[{id:'nightCourier',name:'NACHTKURIER',x:600,z:-400,reward:750},{id:'supplyRun',name:'VERSORGUNGSFAHRT',x:-800,z:200,reward:900},{id:'dataPickup',name:'DATENABHOLUNG',x:800,z:600,reward:1250}],OPEN_VEHICLES=[{id:'compact',name:'KLEINWAGEN',price:3500,speed:22,color:0xd94b3d},{id:'sport',name:'SPORTWAGEN',price:8500,speed:30,color:0x2f73b9},{id:'offroad',name:'GELÄNDEWAGEN',price:6500,speed:24,color:0x667344}];
@@ -291,6 +291,30 @@ BF.openlobby=()=>{
  for(const dx of[-9,9])box(pump.x+dx,0,pump.pumpZ,1.5,2.4,1.5,0xc85b3e,true);
  const carColors=[0xd94b3d,0x2f73b9,0xe8ece9,0x26282b,0xc5a84a],parked=[[-800,-121],[-600,-121],[-400,-121],[-200,-121],[0,-121],[200,-121],[600,-121],[800,-121],[0,121],[400,-150]];
  parked.forEach(([x,z],i)=>addOpenCar(x,z,carColors[i%carColors.length],i==parked.length-1));
+ OPEN_TRAFFIC.length=0;
+ OPEN_PEDESTRIANS.length=0;
+ for(let i=0;i<14;i++){
+  const vertical=i%2===0,lane=lanes[(i*3+1)%lanes.length];
+  const direction=i%4<2?1:-1;
+   const offset=-900+((i*137)%1800);
+   const x=vertical?lane+direction*5:offset;
+   const z=vertical?offset:lane+direction*5;
+  const y=hAt(x,z),color=carColors[i%carColors.length];
+  const g=new THREE.Group(),mesh=new THREE.Mesh(openCarGeometry(color),OPEN_CAR_MATERIAL);g.add(mesh);
+  g.position.set(x,y,z);g.rotation.y=vertical?(direction>0?0:Math.PI):(direction>0?Math.PI/2:-Math.PI/2);CG.add(g);
+  OPEN_TRAFFIC.push({x,z,y,m:g,vertical,direction,speed:5+rnd()*4});
+ }
+ const pedestrianColors=[0x3b4a35,0x6a4a35,0x7a4a70,0x4a5a7a,0x806c46];
+ for(let i=0;i<24;i++){
+  const lane=lanes[(i*5+2)%lanes.length];
+  const horizontal=i%2===0;
+  const side=i%4<2?-1:1;
+  const x=horizontal?(-820+(i*73)%1640):lane+side*18;
+  const z=horizontal?lane+side*18:(-820+(i*73)%1640);
+  const y=hAt(x,z),skin=SKINS[i%SKINS.length];
+  const m=mk(pedestrianColors[i%pedestrianColors.length],skin.h);m.position.set(x,y,z);m.rotation.y=rnd()*TAU;CG.add(m);
+  OPEN_PEDESTRIANS.push({x,z,y,m,horizontal,side,speed:1.1+rnd()*1.3,turnTime:2+rnd()*5,angle:rnd()*TAU});
+ }
  const markers=[['mission',OPEN_MISSION.x,OPEN_MISSION.z,0x7CFC9A],['robbery',OPEN_ROBBERY.x,OPEN_ROBBERY.z,0xffb35c],['apartment',OPEN_APARTMENT.x,OPEN_APARTMENT.z,0x8caaff],['safehouse',520,-520,0x9ec8ff]];
  for(const[name,x,z,c]of markers){const marker=new THREE.Mesh(new THREE.CylinderGeometry(3,3,7,10),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.38,depthWrite:false}));marker.position.set(x,hAt(x,z)+3.5,z);marker.name='open_'+name;CG.add(marker);OPEN_WORLD_MARKERS[name]=marker}
  const gateMaterial=new THREE.MeshBasicMaterial({color:0xffd65a,transparent:true,opacity:.88,depthWrite:false}),postGeometry=new THREE.BoxGeometry(.7,8,.7),barGeometry=new THREE.BoxGeometry(10.7,.7,.7);
@@ -571,6 +595,29 @@ function openLobbyTick(dt){
  if(!OPEN_STATE.robberyReady&&OPEN_STATE.robberyReadyAt&&now>=OPEN_STATE.robberyReadyAt){OPEN_STATE.robberyReady=true;OPEN_STATE.robberyReadyAt=0;saveOpenLobby()}
  if(OPEN_STATE.heist&&now>=OPEN_STATE.heist.expiresAt){OPEN_STATE.heist=null;OPEN_STATE.robberyReady=false;OPEN_STATE.robberyReadyAt=now+120000;saveOpenLobby();say('Bankraub fehlgeschlagen · Die Bank bleibt 2 Minuten geschlossen.',5)}
  OPEN_BUSINESSES.forEach(b=>{if(b.group)b.group.visible=Math.hypot(P.x-b.x,P.z-b.z)<360});
+ if(MAPK=='openlobby'){
+  OPEN_TRAFFIC.forEach((traffic,i)=>{
+   traffic.y=hAt(traffic.x,traffic.z);
+   if(traffic.vertical){traffic.z+=traffic.direction*traffic.speed*dt;if(traffic.z>900)traffic.z=-900;if(traffic.z<-900)traffic.z=900}
+   else{traffic.x+=traffic.direction*traffic.speed*dt;if(traffic.x>900)traffic.x=-900;if(traffic.x<-900)traffic.x=900}
+   traffic.m.position.set(traffic.x,traffic.y,traffic.z);
+  });
+  OPEN_PEDESTRIANS.forEach((pedestrian,i)=>{
+   pedestrian.turnTime-=dt;
+   if(pedestrian.turnTime<=0){pedestrian.turnTime=2+rnd()*6;pedestrian.side=pedestrian.side*-1;pedestrian.angle+=pedestrian.side>0?Math.PI/2:-Math.PI/2}
+   if(pedestrian.horizontal){
+    pedestrian.x+=pedestrian.side*pedestrian.speed*dt;
+    if(pedestrian.x>820||pedestrian.x<-820)pedestrian.side*= -1;
+    pedestrian.angle=pedestrian.side>0?Math.PI/2:-Math.PI/2;
+   }else{
+    pedestrian.z+=pedestrian.side*pedestrian.speed*dt;
+    if(pedestrian.z>820||pedestrian.z<-820)pedestrian.side*= -1;
+    pedestrian.angle=pedestrian.side>0?0:Math.PI;
+   }
+   pedestrian.y=hAt(pedestrian.x,pedestrian.z);
+   anim(pedestrian.m,pedestrian.x,pedestrian.z,pedestrian.y,pedestrian.angle,1,dt);
+  });
+ }
  if(OPEN_STATE.inCar)driveOpenLobbyCar(dt);
  const mission=OPEN_STATE.activeMission,missionMarker=OPEN_WORLD_MARKERS.mission,escapeMarker=OPEN_WORLD_MARKERS.safehouse,apartmentMarker=OPEN_WORLD_MARKERS.apartment,bankMarker=OPEN_WORLD_MARKERS.robbery;
  if(missionMarker){missionMarker.visible=!!mission;if(mission)missionMarker.position.set(mission.x,hAt(mission.x,mission.z)+3.5,mission.z)}
