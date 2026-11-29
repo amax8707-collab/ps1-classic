@@ -121,15 +121,15 @@ function room(x,z,w,d,h,c,rc,door,g=2.6,dh=2.4,kind,noLadder=false){const t=.6,y
   for(let k=.4;k<lh;k+=.45)box(lx,y+k,lz,nz?.7:.06,.06,nz?.06:.7,LC,false);
   const bx=x+nx*(off+1.3),bz=z+nz*(off+1.3);LAD.push({nx,nz,g:hAt(bx,bz),top,bx,bz,cx:x+nx*(off+.65),cz:z+nz*(off+.65),tx:x+nx*(off-.1),tz:z+nz*(off-.1),ix:x+nx*(off-1.1),iz:z+nz*(off-1.1),ex:x+nx*(off+2),ez:z+nz*(off+2)})}
  ROOMS.push({x,z,w,d,door,g,y,fl});const o={x,z,w,d,roof:rf,mt:{}};HOUSES.push(o);return o}
-const OPEN_CARS=[],OPEN_ROADS=[],OPEN_BUSINESSES=[],OPEN_MATS={},OPEN_CAR_GEOMETRIES={},OPEN_CAR_MATERIAL=L({vertexColors:true});
+const OPEN_CARS=[],OPEN_ROADS=[],OPEN_BUSINESSES=[],OPEN_MATS={},OPEN_CAR_GEOMETRIES={},OPEN_RACE_MARKERS=[],OPEN_CAR_MATERIAL=L({vertexColors:true});
 let openCurrentCar=null,openCarSpeed=0,openStoreMenu='market';
+const OPEN_JOB_TYPES={courier:{name:'KURIER',reward:300},taxi:{name:'TAXI',reward:450},mechanic:{name:'PANNENHILFE',reward:500},race:{name:'STADTRENNEN',reward:1200}},OPEN_JOB_TARGETS=[[-800,-400],[-600,600],[-400,-800],[-200,800],[200,-800],[400,600],[600,-400],[800,200],[-800,200],[600,800],[-600,-800],[400,-600]],OPEN_RACE_ROUTE=[[0,0],[400,0],[400,-400],[200,-400],[200,400]];
+const OPEN_MISSION={x:600,z:-400},OPEN_ROBBERY={x:-600,z:400},OPEN_APARTMENT={x:0,z:632};
 let OPEN_STATE={money:2500,bank:0,mission:0,robberyReady:true,apartmentOwned:false,phoneOpen:false,inCar:false,fuel:100,food:0,vehicleOwned:false,jobsDone:0,activeJob:null};
 try{Object.assign(OPEN_STATE,JSON.parse(localStorage.snowfieldOpenLobby||'{}'))}catch(e){}
 OPEN_STATE.inCar=false;OPEN_STATE.phoneOpen=false;OPEN_STATE.money=Math.max(0,Number(OPEN_STATE.money)||0);OPEN_STATE.bank=Math.max(0,Number(OPEN_STATE.bank)||0);OPEN_STATE.fuel=Math.max(0,Math.min(100,Number(OPEN_STATE.fuel)||0));OPEN_STATE.food=Math.max(0,Number(OPEN_STATE.food)||0);OPEN_STATE.jobsDone=Math.max(0,Number(OPEN_STATE.jobsDone)||0);OPEN_STATE.vehicleOwned=!!OPEN_STATE.vehicleOwned;OPEN_STATE.apartmentOwned=!!OPEN_STATE.apartmentOwned;OPEN_STATE.robberyReady=OPEN_STATE.robberyReady!==false;
-if(!OPEN_STATE.activeJob||!['courier','taxi','mechanic'].includes(OPEN_STATE.activeJob.id)||!Number.isFinite(OPEN_STATE.activeJob.x)||!Number.isFinite(OPEN_STATE.activeJob.z))OPEN_STATE.activeJob=null;
+if(!OPEN_STATE.activeJob||!['courier','taxi','mechanic','race'].includes(OPEN_STATE.activeJob.id)||!Number.isFinite(OPEN_STATE.activeJob.x)||!Number.isFinite(OPEN_STATE.activeJob.z)||OPEN_STATE.activeJob.id=='race'&&(!Number.isInteger(OPEN_STATE.activeJob.stage)||OPEN_STATE.activeJob.stage<0||OPEN_STATE.activeJob.stage>=OPEN_RACE_ROUTE.length||!Number.isFinite(OPEN_STATE.activeJob.expiresAt)||OPEN_STATE.activeJob.expiresAt<0))OPEN_STATE.activeJob=null;
 const saveOpenLobby=()=>{try{localStorage.snowfieldOpenLobby=JSON.stringify(OPEN_STATE)}catch(e){}};
-const OPEN_JOB_TYPES={courier:{name:'KURIER',reward:300},taxi:{name:'TAXI',reward:450},mechanic:{name:'PANNENHILFE',reward:500}},OPEN_JOB_TARGETS=[[-800,-400],[-600,600],[-400,-800],[-200,800],[200,-800],[400,600],[600,-400],[800,200],[-800,200],[600,800],[-600,-800],[400,-600]];
-const OPEN_MISSION={x:600,z:-400},OPEN_ROBBERY={x:-600,z:400},OPEN_APARTMENT={x:0,z:632};
 function addOpenBusiness(b){
  const parent=CG,group=new THREE.Group();CG=group;
  const h=room(b.x,b.z,b.w,b.d,8,b.color,0x26312d,'s',3.2,2.7,'p',true);
@@ -241,7 +241,7 @@ const clr=(x,z,r)=>HOUSES.every(h=>Math.abs(x-h.x)>h.w/2+r+1||Math.abs(z-h.z)>h.
 forest(26,(x,z,r)=>Math.abs(x)<56&&Math.abs(z)<47&&!road(x,z)&&clr(x,z,r-2),false,false,1500);
 forest(260,(x,z,r)=>(Math.abs(x)>64||Math.abs(z)>54)&&!(x>58&&Math.abs(z)<10)&&clr(x,z,0),false,true,6000)}};
 BF.openlobby=()=>{
- OPEN_CARS.length=0;OPEN_ROADS.length=0;OPEN_BUSINESSES.length=0;
+ OPEN_CARS.length=0;OPEN_ROADS.length=0;OPEN_BUSINESSES.length=0;OPEN_RACE_MARKERS.length=0;
  const businesses=[
   {id:'market',name:'Lebensmittelmarkt',sign:'MARKT',x:-200,z:-200,w:52,d:50,color:0x536d58},
   {id:'clothing',name:'Kleidungsladen',sign:'MODE',x:200,z:-200,w:52,d:50,color:0x635b78},
@@ -287,6 +287,8 @@ BF.openlobby=()=>{
  parked.forEach(([x,z],i)=>addOpenCar(x,z,carColors[i%carColors.length],i==parked.length-1));
  const markers=[['mission',OPEN_MISSION.x,OPEN_MISSION.z,0x7CFC9A],['robbery',OPEN_ROBBERY.x,OPEN_ROBBERY.z,0xffb35c],['apartment',OPEN_APARTMENT.x,OPEN_APARTMENT.z,0x8caaff],['safehouse',520,-520,0x9ec8ff]];
  for(const[name,x,z,c]of markers){const marker=new THREE.Mesh(new THREE.CylinderGeometry(3,3,7,10),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.38,depthWrite:false}));marker.position.set(x,hAt(x,z)+3.5,z);marker.name='open_'+name;CG.add(marker)}
+ const gateMaterial=new THREE.MeshBasicMaterial({color:0xffd65a,transparent:true,opacity:.88,depthWrite:false}),postGeometry=new THREE.BoxGeometry(.7,8,.7),barGeometry=new THREE.BoxGeometry(10.7,.7,.7);
+ for(const[x,z]of OPEN_RACE_ROUTE){const gate=new THREE.Group(),left=new THREE.Mesh(postGeometry,gateMaterial),right=new THREE.Mesh(postGeometry,gateMaterial),bar=new THREE.Mesh(barGeometry,gateMaterial);left.position.set(-5,4,0);right.position.set(5,4,0);bar.position.set(0,8,0);gate.add(left,right,bar);gate.position.set(x,hAt(x,z),z);gate.visible=false;CG.add(gate);OPEN_RACE_MARKERS.push(gate)}
 };
 BF.snow3=()=>{
  SPM.snow3=[[0,-84],[0,84],[-84,0],[84,0],[-74,-74],[74,74],[-74,74],[74,-74],[-84,-30],[84,30],[-84,30],[84,-30],[-30,-84],[30,84],[-30,84],[30,-84]];
@@ -484,7 +486,7 @@ function openLobbyBusinessMenu(id,note=''){
  else if(id=='bank')items=button('500 $ einzahlen','deposit500')+button('Alles einzahlen','depositAll')+button('500 $ abheben','withdraw500')+button('Alles abheben','withdrawAll');
  else if(id=='fuel')items=button('Tank auffüllen · $2 pro %','fuel');
  else if(id=='dealer')items=OPEN_STATE.vehicleOwned?'<div class=r>Dein Fahrzeug ist freigeschaltet. Steig draußen mit E ein.</div>':button('Kleinwagen kaufen · $3500','vehicle');
- else if(id=='jobs')items=OPEN_STATE.activeJob?'<div class=r>Aktiver Auftrag: Ziel ist auf der Karte markiert.</div>':button('Kurier · $300','jobCourier')+button('Taxi · $450 (Auto nötig)','jobTaxi')+button('Pannenhilfe · $500','jobMechanic');
+ else if(id=='jobs')items=OPEN_STATE.activeJob?'<div class=r>Aktiver Auftrag: Ziel ist auf der Karte markiert.</div>':button('Kurier · $300','jobCourier')+button('Taxi · $450 (Auto nötig)','jobTaxi')+button('Pannenhilfe · $500','jobMechanic')+button('Stadtrennen · $1200 (Auto nötig)','jobRace');
  else if(id=='apartment')items=OPEN_STATE.apartmentOwned?'<div class=r>Apartment gekauft. Willkommen zu Hause!</div>':button('Apartment kaufen · $1000','apartment');
  show(`<h1>${b.name}</h1><small>Geld: $${OPEN_STATE.money} · Bank: $${OPEN_STATE.bank}</small>${note?`<small style="color:#7CFC9A">${note}</small>`:''}${items}<button onclick="closeOpenLobbyPanel()">ZURÜCK ZUR STADT</button>`)
 }
@@ -499,24 +501,26 @@ function openLobbyBusinessAction(action){
  if(action=='apartment'){if(OPEN_STATE.money<1000)return note('Ein Apartment kostet $1000.');OPEN_STATE.money-=1000;OPEN_STATE.apartmentOwned=true;return note('Apartment gekauft.')}
  if(action=='jobCourier')return startOpenJob('courier');
  if(action=='jobTaxi')return startOpenJob('taxi');
- if(action=='jobMechanic')return startOpenJob('mechanic')
+ if(action=='jobMechanic')return startOpenJob('mechanic');
+ if(action=='jobRace')return startOpenJob('race')
 }
 function startOpenJob(id){
  if(OPEN_STATE.activeJob){openLobbyBusinessMenu('jobs','Erledige erst deinen aktiven Auftrag.');return}
  const job=OPEN_JOB_TYPES[id];if(!job)return;
- const target=OPEN_JOB_TARGETS[OPEN_STATE.jobsDone%OPEN_JOB_TARGETS.length];OPEN_STATE.activeJob={id,x:target[0],z:target[1]};MI.goal={x:target[0],z:target[1]};MI.o='JOB: '+job.name+' · Ziel markiert';saveOpenLobby();go();say(job.name+' angenommen · Ziel ist auf der Karte markiert.',4)
+ const target=id=='race'?OPEN_RACE_ROUTE[0]:OPEN_JOB_TARGETS[OPEN_STATE.jobsDone%OPEN_JOB_TARGETS.length];OPEN_STATE.activeJob={id,x:target[0],z:target[1],...(id=='race'?{stage:0,expiresAt:0}:{})};MI.goal={x:target[0],z:target[1]};MI.o=id=='race'?'STADTRENNEN · Auto erforderlich':'JOB: '+job.name+' · Ziel markiert';saveOpenLobby();go();say(id=='race'?'Stadtrennen angenommen · Steig in ein Auto, um die Zeit zu starten.':job.name+' angenommen · Ziel ist auf der Karte markiert.',4)
 }
 function finishOpenJob(){
  const job=OPEN_STATE.activeJob;if(!job)return;
  if(job.id=='taxi'&&!OPEN_STATE.inCar){say('Für den Taxi-Auftrag brauchst du ein Fahrzeug.',3);return}
+ if(job.id=='race'&&!OPEN_STATE.inCar){say('Für das Stadtrennen brauchst du ein Fahrzeug.',3);return}
  const def=OPEN_JOB_TYPES[job.id];if(!def)return;
- OPEN_STATE.money+=def.reward;OPEN_STATE.jobsDone++;OPEN_STATE.activeJob=null;MI.goal=null;MI.o='OPEN LOBBY';saveOpenLobby();say(def.name+' erledigt · +$'+def.reward,5)
+ OPEN_STATE.money+=def.reward;OPEN_STATE.jobsDone++;OPEN_STATE.activeJob=null;MI.goal=null;MI.o='OPEN LOBBY';if(job.id=='race')OPEN_RACE_MARKERS.forEach(marker=>marker.visible=false);saveOpenLobby();say(def.name+' erledigt · +$'+def.reward,5)
 }
 function eatOpenFood(){if(!OPEN_STATE.food)return;OPEN_STATE.food--;P.hp=Math.min(100,P.hp+30);OPEN_STATE.phoneOpen=false;saveOpenLobby();go();say('Snack gegessen · Gesundheit aufgefüllt',3)}
 function openLobbyAtCounter(){return OPEN_BUSINESSES.find(b=>Math.abs(P.x-b.x)<b.w/2-1&&Math.abs(P.z-b.z)<b.d/2-1&&Math.hypot(P.x-b.counterX,P.z-b.counterZ)<7)||null}
 function openLobbyInteract(){
  if(MAPK!='openlobby'||P.dead)return;
- const job=OPEN_STATE.activeJob;if(job&&Math.hypot(P.x-job.x,P.z-job.z)<14){finishOpenJob();if(job.id=='taxi'&&OPEN_STATE.activeJob)return;return}
+ const job=OPEN_STATE.activeJob;if(job&&Math.hypot(P.x-job.x,P.z-job.z)<14){if(job.id=='race'){say('Fahre mit dem Auto durch den Checkpoint.',2);return}finishOpenJob();if(job.id=='taxi'&&OPEN_STATE.activeJob)return;return}
  const pump=OPEN_BUSINESSES.find(b=>b.id=='fuel');if(pump&&Math.hypot(P.x-pump.pumpX,P.z-pump.pumpZ)<12){openLobbyBusinessMenu('fuel');return}
  if(OPEN_STATE.inCar){if(openCurrentCar){P.x=openCurrentCar.x+Math.cos(yaw)*5;P.z=openCurrentCar.z-Math.sin(yaw)*5;P.y=null}OPEN_STATE.inCar=false;openCurrentCar=null;say('Fahrzeug verlassen',2);return}
  let nearest=null,nd=999;
@@ -550,7 +554,17 @@ function openLobbyTick(dt){
  if(MAPK!='openlobby'||P.dead)return;
  OPEN_BUSINESSES.forEach(b=>{if(b.group)b.group.visible=Math.hypot(P.x-b.x,P.z-b.z)<360});
  if(OPEN_STATE.inCar)driveOpenLobbyCar(dt);
- const job=OPEN_STATE.activeJob;if(job){const def=OPEN_JOB_TYPES[job.id];MI.goal={x:job.x,z:job.z};MI.o='JOB: '+def.name+' · '+Math.round(Math.hypot(P.x-job.x,P.z-job.z))+' m'}else{MI.goal=null;const at=openLobbyAtCounter();MI.o=at?'E: '+at.sign:'OPEN LOBBY · E AKTION'}
+ const job=OPEN_STATE.activeJob;OPEN_RACE_MARKERS.forEach((marker,i)=>{marker.visible=!!(job&&job.id=='race'&&i==job.stage)});
+ if(job&&job.id=='race'){
+  if(OPEN_STATE.inCar&&!job.expiresAt){job.expiresAt=Date.now()+240000;saveOpenLobby();say('Stadtrennen gestartet · 4 Minuten bis zum Ziel.',4)}
+  const remaining=job.expiresAt?job.expiresAt-Date.now():0;
+  if(job.expiresAt&&remaining<=0){OPEN_STATE.activeJob=null;MI.goal=null;MI.o='OPEN LOBBY';OPEN_RACE_MARKERS.forEach(marker=>marker.visible=false);saveOpenLobby();say('Zeit abgelaufen · Das Stadtrennen ist beendet.',4);return}
+  if(OPEN_STATE.inCar&&Math.hypot(P.x-job.x,P.z-job.z)<18){
+   if(job.stage+1>=OPEN_RACE_ROUTE.length){finishOpenJob();return}
+   job.stage++;const target=OPEN_RACE_ROUTE[job.stage];job.x=target[0];job.z=target[1];saveOpenLobby();say('Checkpoint '+job.stage+'/'+OPEN_RACE_ROUTE.length,2)
+  }
+  MI.goal={x:job.x,z:job.z};MI.o=OPEN_STATE.inCar?'STADTRENNEN '+(job.stage+1)+'/'+OPEN_RACE_ROUTE.length+' · '+Math.ceil(remaining/1000)+'s':'STADTRENNEN · Auto erforderlich'
+ }else if(job){const def=OPEN_JOB_TYPES[job.id];MI.goal={x:job.x,z:job.z};MI.o='JOB: '+def.name+' · '+Math.round(Math.hypot(P.x-job.x,P.z-job.z))+' m'}else{MI.goal=null;const at=openLobbyAtCounter();MI.o=at?'E: '+at.sign:'OPEN LOBBY · E AKTION'}
  if(Math.hypot(P.x-OPEN_MISSION.x,P.z-OPEN_MISSION.z)<18&&OPEN_STATE.mission===0&&msgT<1)say('Nachtkurier: Markiertes Ziel erreichen und E drücken.',2)
 }
 function openLobbyHud(){
@@ -804,9 +818,10 @@ const hudToolButton=(text,label,handler)=>{const b=document.createElement('butto
 const canvasHudIds=['money','ammo','radar'];
 function defaultTouchHud(id){const el=touchTargets[id]||touchButtons[id];if(!el)return{x:.5,y:.5,scale:1};const r=el.getBoundingClientRect(),t=T.getBoundingClientRect();if(!t.width||!t.height||!r.width||!r.height)return{x:.5,y:.5,scale:1};return{x:(r.left+r.width/2-t.left)/t.width,y:(r.top+r.height/2-t.top)/t.height,scale:1}}
 const hudGetItem=id=>getHudItem(id,canvasHudIds.includes(id)?defaultCanvasHud(id):defaultTouchHud(id));
-const applyTouchItem=(id,item)=>{const el=touchTargets[id]||touchButtons[id];if(!el)return;if(touchButtons[id]&&el.parentElement!==T)T.appendChild(el);if(id=='weapons')el.classList.add('hud-layout-applied');el.style.position='absolute';el.style.left=(item.x*100)+'%';el.style.top=(item.y*100)+'%';el.style.right='auto';el.style.bottom='auto';if(touchButtons[id])el.dataset.hudPositionTransform='translate(-50%,-50%) scale('+item.scale+')';el.style.transform=touchButtons[id]?el.dataset.hudPositionTransform:'translate(-50%,-50%) scale('+item.scale+')'};
-function clampCanvasHudItem(id,item){const halfW=(id=='radar'?(MAPK=='openlobby'?42:60):id=='money'?95:105)*item.scale,halfH=(id=='radar'?(MAPK=='openlobby'?42:60):id=='money'?23:20)*item.scale;return{...item,x:Math.max(halfW/640,Math.min(1-halfW/640,item.x)),y:Math.max(halfH/384,Math.min(1-halfH/384,item.y))}}
-function setHudEditor(on){hudEditing=!!on;hudEditorToolbar.style.display=hudEditing?'flex':'none';hudEditToggle.textContent=hudEditing?'HUD AN':'HUD';hudEditToggle.setAttribute('aria-pressed',String(hudEditing));touchZones.forEach(el=>el.style.pointerEvents=hudEditing?'none':'auto');touchTargetIds.forEach(id=>{const el=touchTargets[id];el.style.pointerEvents=hudEditing?'auto':'none';el.style.outline=hudEditing&&hudSelected==id?'2px dashed #ffd36b':'';el.querySelectorAll('*').forEach(child=>{child.style.pointerEvents=hudEditing?'none':''})});touchButtonIds.forEach(id=>{const b=touchButtons[id];b.style.pointerEvents=hudEditing?'auto':'';b.querySelectorAll('*').forEach(child=>child.style.pointerEvents='none')});C.style.touchAction=hudEditing?'none':''}
+const applyTouchItem=(id,item)=>{const el=touchTargets[id]||touchButtons[id];if(!el)return;item=clampTouchHudItem(id,item);if(touchButtons[id]&&el.parentElement!==T)T.appendChild(el);if(id=='weapons')el.classList.add('hud-layout-applied');el.style.position='absolute';el.style.left=(item.x*100)+'%';el.style.top=(item.y*100)+'%';el.style.right='auto';el.style.bottom='auto';if(touchButtons[id])el.dataset.hudPositionTransform='translate(-50%,-50%) scale('+item.scale+')';el.style.transform=touchButtons[id]?el.dataset.hudPositionTransform:'translate(-50%,-50%) scale('+item.scale+')'};
+function clampCanvasHudItem(id,item){const scale=item.scale;if(id=='radar'){const radius=(MAPK=='openlobby'?42:60)*scale;return{...item,x:Math.max(radius/640,Math.min(1-radius/640,item.x)),y:Math.max(radius/384,Math.min(1-radius/384,item.y))}}const width=(id=='money'?190:210)*scale,height=(id=='money'?46:40)*scale;return{...item,x:Math.max(0,Math.min(1-width/640,item.x)),y:Math.max(0,Math.min(1-height/384,item.y))}}
+function clampTouchHudItem(id,item,container=T.getBoundingClientRect()){const el=touchTargets[id]||touchButtons[id];if(!el||!container.width||!container.height)return item;const halfW=(el.offsetWidth||el.getBoundingClientRect().width)*item.scale/2,halfH=(el.offsetHeight||el.getBoundingClientRect().height)*item.scale/2;return{...item,x:Math.max(halfW/container.width,Math.min(1-halfW/container.width,item.x)),y:Math.max(halfH/container.height,Math.min(1-halfH/container.height,item.y))}}
+function setHudEditor(on){hudEditing=!!on;hudEditorToolbar.style.display=hudEditing?'flex':'none';hudEditToggle.textContent=hudEditing?'HUD AN':'HUD';hudEditToggle.setAttribute('aria-pressed',String(hudEditing));touchZones.forEach(el=>el.style.pointerEvents=hudEditing?'none':'auto');touchTargetIds.forEach(id=>{const el=touchTargets[id];el.style.pointerEvents=hudEditing?'auto':'none';el.style.outline=hudEditing&&hudSelected==id?'2px dashed #ffd36b':'';el.querySelectorAll('*').forEach(child=>{child.style.pointerEvents=hudEditing?'none':''})});touchButtonIds.forEach(id=>{const b=touchButtons[id];b.style.pointerEvents='auto';b.querySelectorAll('*').forEach(child=>{child.style.pointerEvents=hudEditing?'none':''})});C.style.touchAction=hudEditing?'none':''}
 function selectHudItem(id){hudSelected=id;hudSelector.value=id;if(hudEditing){touchTargetIds.forEach(key=>touchTargets[key].style.outline=key==id?'2px dashed #ffd36b':'');touchButtonIds.forEach(key=>touchButtons[key].style.outline=key==id?'2px dashed #ffd36b':'')}}
 function hudPointerDown(id,el,e){if(!hudEditing||!(touchTargets[id]||touchButtons[id]))return;e.preventDefault();e.stopPropagation();selectHudItem(id);const r=el.getBoundingClientRect(),t=T.getBoundingClientRect();let item=hudGetItem(id);if(touchButtons[id]&&el.parentElement!==T){item={...item,x:(r.left+r.width/2-t.left)/t.width,y:(r.top+r.height/2-t.top)/t.height};setHudItem(id,item);applyTouchItem(id,item)}hudDrag={id,el,pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,startItem:item,startCX:r.left+r.width/2,startCY:r.top+r.height/2,container:t};if(el.setPointerCapture)el.setPointerCapture(e.pointerId)}
 touchTargetIds.forEach(id=>touchTargets[id].addEventListener('pointerdown',e=>hudPointerDown(id,touchTargets[id],e)));
@@ -814,10 +829,10 @@ touchButtonIds.forEach(id=>touchButtons[id].addEventListener('pointerdown',e=>{c
 T.addEventListener('touchstart',e=>{if(hudEditing){e.preventDefault();e.stopImmediatePropagation()}},true);
 function hudCanvasPointerDown(e){if(!hudEditing)return;const r=C.getBoundingClientRect(),x=(e.clientX-r.left)*640/r.width,y=(e.clientY-r.top)*384/r.height,id=canvasHudTarget(x,y);if(!id)return;e.preventDefault();e.stopPropagation();selectHudItem(id);const item=clampCanvasHudItem(id,hudGetItem(id));hudDrag={id,canvas:true,pointerId:e.pointerId,startX:x,startY:y,startItem:item};if(C.setPointerCapture)C.setPointerCapture(e.pointerId)}
 C.addEventListener('pointerdown',hudCanvasPointerDown);
-window.addEventListener('pointermove',e=>{if(!hudDrag||e.pointerId!==hudDrag.pointerId)return;e.preventDefault();if(hudDrag.canvas){const r=C.getBoundingClientRect(),x=(e.clientX-r.left)*640/r.width,y=(e.clientY-r.top)*384/r.height;setHudItem(hudDrag.id,clampCanvasHudItem(hudDrag.id,{...hudDrag.startItem,x:hudDrag.startItem.x+(x-hudDrag.startX)/640,y:hudDrag.startItem.y+(y-hudDrag.startY)/384}))}else{const t=hudDrag.container;setHudItem(hudDrag.id,{...hudDrag.startItem,x:Math.max(0,Math.min(1,(hudDrag.startCX+e.clientX-hudDrag.startX-t.left)/t.width)),y:Math.max(0,Math.min(1,(hudDrag.startCY+e.clientY-hudDrag.startY-t.top)/t.height))});applyTouchItem(hudDrag.id,hudGetItem(hudDrag.id))}});
+window.addEventListener('pointermove',e=>{if(!hudDrag||e.pointerId!==hudDrag.pointerId)return;e.preventDefault();if(hudDrag.canvas){const r=C.getBoundingClientRect(),x=(e.clientX-r.left)*640/r.width,y=(e.clientY-r.top)*384/r.height;setHudItem(hudDrag.id,clampCanvasHudItem(hudDrag.id,{...hudDrag.startItem,x:hudDrag.startItem.x+(x-hudDrag.startX)/640,y:hudDrag.startItem.y+(y-hudDrag.startY)/384}))}else{const t=hudDrag.container;setHudItem(hudDrag.id,clampTouchHudItem(hudDrag.id,{...hudDrag.startItem,x:(hudDrag.startCX+e.clientX-hudDrag.startX-t.left)/t.width,y:(hudDrag.startCY+e.clientY-hudDrag.startY-t.top)/t.height},t));applyTouchItem(hudDrag.id,hudGetItem(hudDrag.id))}});
 window.addEventListener('pointerup',e=>{if(!hudDrag||e.pointerId!==hudDrag.pointerId)return;hudDrag=null;saveHudLayout()});window.addEventListener('pointercancel',e=>{if(hudDrag&&e.pointerId===hudDrag.pointerId){hudDrag=null;saveHudLayout()}});
 hudSelector.onchange=()=>selectHudItem(hudSelector.value);
-const resizeHud=delta=>{if(!hudSelected)return;const item=hudGetItem(hudSelected);item.scale=Math.max(.5,Math.min(2,item.scale+delta));setHudItem(hudSelected,item);if(touchTargets[hudSelected]||touchButtons[hudSelected])applyTouchItem(hudSelected,item);saveHudLayout()};
+const resizeHud=delta=>{if(!hudSelected)return;let item=hudGetItem(hudSelected);item.scale=Math.max(.5,Math.min(2,item.scale+delta));item=canvasHudIds.includes(hudSelected)?clampCanvasHudItem(hudSelected,item):clampTouchHudItem(hudSelected,item);setHudItem(hudSelected,item);if(touchTargets[hudSelected]||touchButtons[hudSelected])applyTouchItem(hudSelected,item);saveHudLayout()};
 hudEditToggle.onclick=()=>setHudEditor(!hudEditing);
 hudEditorToolbar.appendChild(hudSelector);hudToolButton('−','HUD-Element verkleinern',()=>resizeHud(-.1));hudToolButton('+','HUD-Element vergrößern',()=>resizeHud(.1));
 hudToolButton('Zurücksetzen','HUD-Layout zurücksetzen',()=>{S.hudLayout={version:1,items:{}};touchTargetIds.forEach(id=>{touchTargets[id].style.cssText=touchBaseStyles[id];touchTargets[id].classList.remove('hud-layout-applied')});touchButtonIds.forEach(id=>{const b=touchButtons[id];if(id=='button-map'){const display=b.style.display;b.style.cssText=touchButtonBaseStyles[id];b.style.display=display}else{const parent=id.indexOf('button-weapon-')===0?WG:AG;parent.appendChild(b);delete b.dataset.hudPositionTransform;b.style.cssText=touchButtonBaseStyles[id]}});setHudEditor(true);saveHudLayout()});
