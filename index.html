@@ -116,11 +116,12 @@ const TFM={},hAt0=(x,z)=>MAPK=='zcity'?hZombieCity(x,z):MAPK=='openlobby'?hOpenL
 const hAt=(x,z)=>{let h=hAt0(x,z);const T=TFM[MAPK];if(T)for(const r of T){const dx=Math.max(r[0]-x,0,x-r[1]),dz=Math.max(r[2]-z,0,z-r[3]),d=Math.hypot(dx,dz);if(d<3.5)h+=(r[4]-h)*(1-ss(0,3.5,d))}return h};
 const DK={fwd:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD',sneak:'CapsLock',sprint:'ShiftLeft',jump:'Space',fire:'KeyF',aim:'KeyC',reload:'KeyR',weapon1:'Digit1',weapon2:'Digit2',weapon3:'Digit3',weapon4:'Digit4',view:'KeyZ',map:'KeyQ',grenade:'KeyG',interact:'KeyE',scoreboard:'Tab',camLeft:'ArrowLeft',camRight:'ArrowRight',night:'KeyN'},RES=[48,90,24,15],DFs=[{see:.75,det:.7,dmg:.6,sc:.75},{see:1,det:1,dmg:1,sc:1},{see:1.3,det:1.4,dmg:1.5,sc:1.5}];let PU=[],kmap={};const DEF={sens:1,post:true,crt:true,night:false,vol:1,fov:62,inv:false,fogm:1,snow:true,map:true,fps:false,fpv:false,bright:1,smooth:false,diff:1,res:0,skin:0,keys:{...DK},hudLayout:{version:1,items:{}}},cleanHudLayout=value=>{const out={version:1,items:{}};if(!value||value.version!==1||!value.items||typeof value.items!=='object')return out;for(const[id,p]of Object.entries(value.items)){if(!/^(money|ammo|radar|joystick|weapons|actions|button-[a-z0-9-]+)$/.test(id)||!p||!Number.isFinite(p.x)||!Number.isFinite(p.y)||!Number.isFinite(p.scale))continue;out.items[id]={x:Math.max(-1,Math.min(1,p.x)),y:Math.max(-1,Math.min(1,p.y)),scale:Math.max(.5,Math.min(2,p.scale))}}return out},S={...DEF,name:'Snake'};try{Object.assign(S,JSON.parse(localStorage.ps1s||'{}'))}catch(e){console.warn('Einstellungen konnten nicht geladen werden',e)}try{const savedHudLayout=localStorage.getItem('snowfieldHudLayout');if(savedHudLayout)S.hudLayout=JSON.parse(savedHudLayout)}catch(e){console.warn('HUD-Layout konnte nicht geladen werden',e)}S.keys={...DK,...(S.keys||{})};S.hudLayout=cleanHudLayout(S.hudLayout);BIND();
 S.keys={...DK,...S.keys};BIND();S.best=S.best||{};const save=()=>{try{localStorage.ps1s=JSON.stringify(S)}catch(e){console.warn('Einstellungen konnten nicht gespeichert werden',e)}};
+S.graphics=S.graphics==='ps1'?'ps1':'hd';
 let hudEditing=false,hudSelected=null,hudDrag=null,hudEditorToolbar=null,hudEditToggle=null,hudBaseStyles={};
 const getHudItem=(id,fallback)=>{const p=S.hudLayout.items[id];return p?{x:p.x,y:p.y,scale:p.scale}:{...fallback}},setHudItem=(id,item)=>{S.hudLayout.items[id]={x:item.x,y:item.y,scale:item.scale}},saveHudLayout=()=>{S.hudLayout=cleanHudLayout(S.hudLayout);save();try{localStorage.setItem('snowfieldHudLayout',JSON.stringify(S.hudLayout))}catch(e){console.error('HUD-Layout konnte nicht dauerhaft gespeichert werden',e);say('HUD-Layout konnte nicht gespeichert werden',3)}};
 function defaultCanvasHud(id){const touching=!!(touchLayer&&touchLayer.style.display!=='none');if(id=='money')return{x:10/640,y:110/384,scale:1};if(id=='ammo')return{x:(MAPK=='openlobby'?10:touching?150:8)/640,y:(MAPK=='openlobby'?162:touching?250:296)/384,scale:1};return{x:574/640,y:(MAPK=='openlobby'?72:66)/384,scale:1}}
 function canvasHudTarget(x,y){if(MAPK=='openlobby'){const p=getHudItem('money',defaultCanvasHud('money')),px=p.x*640,py=p.y*384;if(x>=px&&x<=px+190*p.scale&&y>=py&&y<=py+46*p.scale)return'money'}const a=getHudItem('ammo',defaultCanvasHud('ammo')),ax=a.x*640,ay=a.y*384;if(x>=ax&&x<=ax+210*a.scale&&y>=ay&&y<=ay+40*a.scale)return'ammo';if(S.map){const r=getHudItem('radar',defaultCanvasHud('radar')),rx=r.x*640,ry=r.y*384,rr=(MAPK=='openlobby'?42:60)*r.scale;if(Math.hypot(x-rx,y-ry)<=rr+8)return'radar'}return null}
-const ren=new THREE.WebGLRenderer({canvas:C,antialias:false,preserveDrawingBuffer:true}),scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(62,640/384,.15,2400);
+const ren=new THREE.WebGLRenderer({canvas:C,antialias:true,preserveDrawingBuffer:true}),scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(62,640/384,.15,2400);
 ren.setSize(320,192,false);const SN={value:new THREE.Vector2(160,96)};
 if(0){const snap=sh=>{sh.uniforms.uSnap=SN;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform vec2 uSnap;').replace('#include <project_vertex>','#include <project_vertex>\nvec2 q=uSnap;gl_Position.xy=floor(gl_Position.xy/gl_Position.w*q+.5)/q*gl_Position.w;')};THREE.MeshLambertMaterial.prototype.onBeforeCompile=snap;THREE.MeshBasicMaterial.prototype.onBeforeCompile=snap}
 const FOG=0xc4ced8;scene.background=new THREE.Color(FOG);scene.fog=new THREE.Fog(FOG,14,95);const amb=new THREE.AmbientLight(0xaab8cc,.95);scene.add(amb);const dl=new THREE.DirectionalLight(0xffffff,.55);dl.position.set(40,80,30);scene.add(dl);
@@ -170,6 +171,7 @@ const saveOpenLobby=()=>{try{localStorage.snowfieldOpenLobby=JSON.stringify(OPEN
 function addOpenBusiness(b){
  const parent=CG,group=new THREE.Group();CG=group;
  const h=room(b.x,b.z,b.w,b.d,8,b.color,0x26312d,'s',3.2,2.7,'p',true);
+ if(b.id==='police'){box(b.x,5.2,b.z+b.d/2+.18,b.w*.78,.55,.22,0x315b80,false);box(b.x,6.1,b.z+b.d/2+.32,2.6,.7,.18,0xe3e9e9,false)}
  b.roof=h.roof;b.counterX=b.x;b.counterZ=b.z-b.d/2+17;
  box(b.x,0,b.z-b.d/2+14,b.w*.46,1.1,1.5,0x604a36,true);
  box(b.x-b.w*.32,0,b.z,2.2,1.4,5,0x786046,true);
@@ -288,19 +290,21 @@ BF.openlobby=()=>{
   {id:'dealer',name:'Fahrzeughandel',sign:'AUTO',x:0,z:-800,w:58,d:54,color:0x66706c},
   {id:'jobs',name:'Arbeitsamt',sign:'JOBS',x:0,z:0,w:52,d:50,color:0x536a6f},
   {id:'apartment',name:'Apartmenthaus',sign:'WOHNEN',x:0,z:400,w:52,d:50,color:0x6c6654},
-  {id:'garage',name:'Stadtgarage',sign:'GARAGE',x:400,z:-400,w:56,d:52,color:0x56635f}
+  {id:'garage',name:'Stadtgarage',sign:'GARAGE',x:400,z:-400,w:56,d:52,color:0x56635f},
+  {id:'police',name:'Polizeistation',sign:'POLIZEI',x:800,z:800,w:58,d:54,color:0x647b8d}
  ];
  const lanes=[];for(let n=-900;n<=900;n+=200)lanes.push(n);
  const drivewayCrossings=new Map(lanes.map(z=>[z,businesses.filter(b=>(lanes.find(l=>l>b.z)||b.z+200)===z).map(b=>b.x).sort((a,b)=>a-b)]));
- const roadVertices=[],sidewalkVertices=[],markingVertices=[],addRect=(vertices,x,z,w,d,y)=>{
+ const roadVertices=[],sidewalkVertices=[],markingVertices=[],crosswalkVertices=[],addRect=(vertices,x,z,w,d,y)=>{
   const x0=x-w/2,x1=x+w/2,z0=z-d/2,z1=z+d/2;
   vertices.push(x0,y,z0,x0,y,z1,x1,y,z1,x0,y,z0,x1,y,z1,x1,y,z0)
  },addRoad=(x,z,w,d)=>{
   OPEN_ROADS.push([x,z,w,d]);addRect(roadVertices,x,z,w,d,.16)
  },addRoadSidewalk=(z,side)=>{
   let start=-900;
-  for(const x of side<0?drivewayCrossings.get(z)||[]:[]){
-   const gapStart=x-3.5,gapEnd=x+3.5;
+  const gaps=lanes.map(x=>[x-6,x+6]).concat((side<0?drivewayCrossings.get(z)||[]:[]).map(x=>[x-3.5,x+3.5])).sort((a,b)=>a[0]-b[0]);
+  for(const[gapStart,gapEnd]of gaps){
+   if(gapEnd<=start)continue;
    if(gapStart>start)addRect(sidewalkVertices,(start+gapStart)/2,z+side*8.15,gapStart-start,4.3,.46);
    start=Math.max(start,gapEnd)
   }
@@ -309,17 +313,37 @@ BF.openlobby=()=>{
  lanes.forEach(z=>{
   addRoad(0,z,1800,12);
   for(const side of[-1,1]){addRoadSidewalk(z,side);addRect(sidewalkVertices,0,z+side*5.95,1800,.35,.30)}
-  for(let x=-894;x<=894;x+=12)addRect(markingVertices,x,z,4,.16,.18);
+  for(let x=-894;x<=894;x+=12)if(!lanes.some(l=>Math.abs(x-l)<15))addRect(markingVertices,x,z,4,.16,.18);
  });
  for(const x of lanes)for(let i=0;i<lanes.length-1;i++){
   const z0=lanes[i],z1=lanes[i+1],mid=(z0+z1)/2,length=z1-z0;
   addRoad(x,mid,12,length);
-  for(const side of[-1,1]){addRect(sidewalkVertices,x+side*8.15,mid,4.3,length,.46);addRect(sidewalkVertices,x+side*5.95,mid,.35,length,.30)}
-  for(let z=z0+6;z<z1-6;z+=12)addRect(markingVertices,x,z,.16,4,.18);
+  for(const side of[-1,1]){addRect(sidewalkVertices,x+side*8.15,mid,4.3,length-12,.46);addRect(sidewalkVertices,x+side*5.95,mid,.35,length-12,.30)}
+  for(let z=z0+6;z<z1-6;z+=12)if(!lanes.some(l=>Math.abs(z-l)<15))addRect(markingVertices,x,z,.16,4,.18);
+ }
+ const signalMatrices={pole:[],head:[],red:[],amber:[],green:[]},signalUnit=new THREE.Object3D();
+ for(const ix of lanes)for(const iz of lanes){
+  for(const side of[-1,1])for(let stripe=-3;stripe<=3;stripe++){
+   addRect(crosswalkVertices,ix+side*10,iz+stripe*1.55,1.05,.82,.19);
+   addRect(crosswalkVertices,ix+stripe*1.55,iz+side*10,.82,1.05,.19)
+  }
+  for(const sx of[-1,1])for(const sz of[-1,1]){
+   const x=ix+sx*8.6,z=iz+sz*8.6,rotation=sx===sz?0:Math.PI/2;
+   const at=(y,front=0)=>{signalUnit.position.set(x+Math.sin(rotation)*front,y,z+Math.cos(rotation)*front);signalUnit.rotation.set(0,rotation,0);signalUnit.updateMatrix();return signalUnit.matrix.clone()};
+   signalMatrices.pole.push(at(2.2));signalMatrices.head.push(at(5.05));
+   signalMatrices.red.push(at(5.62,.25));signalMatrices.amber.push(at(5.05,.25));signalMatrices.green.push(at(4.48,.25))
+  }
  }
  const roadGeo=new THREE.BufferGeometry();roadGeo.setAttribute('position',new THREE.Float32BufferAttribute(roadVertices,3));roadGeo.computeVertexNormals();CG.add(new THREE.Mesh(roadGeo,L({color:0x303a37,side:THREE.DoubleSide})));
  const sidewalkGeo=new THREE.BufferGeometry();sidewalkGeo.setAttribute('position',new THREE.Float32BufferAttribute(sidewalkVertices,3));sidewalkGeo.computeVertexNormals();CG.add(new THREE.Mesh(sidewalkGeo,L({color:0x777d78,side:THREE.DoubleSide})));
  const markingGeo=new THREE.BufferGeometry();markingGeo.setAttribute('position',new THREE.Float32BufferAttribute(markingVertices,3));markingGeo.computeVertexNormals();CG.add(new THREE.Mesh(markingGeo,L({color:0xd9ddd5,side:THREE.DoubleSide})));
+ const crosswalkGeo=new THREE.BufferGeometry();crosswalkGeo.setAttribute('position',new THREE.Float32BufferAttribute(crosswalkVertices,3));crosswalkGeo.computeVertexNormals();CG.add(new THREE.Mesh(crosswalkGeo,L({color:0xf0f0e8,side:THREE.DoubleSide})));
+ const addSignalInstances=(geometry,material,matrices)=>{const mesh=new THREE.InstancedMesh(geometry,material,matrices.length);matrices.forEach((matrix,i)=>mesh.setMatrixAt(i,matrix));mesh.instanceMatrix.needsUpdate=true;mesh.frustumCulled=false;CG.add(mesh)};
+ addSignalInstances(new THREE.CylinderGeometry(.12,.18,4.2,6),L({color:0x343b3c}),signalMatrices.pole);
+ addSignalInstances(new THREE.BoxGeometry(.7,1.9,.45),L({color:0x171b1e}),signalMatrices.head);
+ addSignalInstances(new THREE.SphereGeometry(.18,8,6),L({color:0xff2424,emissive:0x700000}),signalMatrices.red);
+ addSignalInstances(new THREE.SphereGeometry(.18,8,6),L({color:0x62511c}),signalMatrices.amber);
+ addSignalInstances(new THREE.SphereGeometry(.18,8,6),L({color:0x245d36}),signalMatrices.green);
  box(0,.04,0,180,.05,180,0x59645f,false);
  const colors=[0x626e69,0x7a7668,0x596878,0x8b8170,0x4f6460],plots=Object.create(null),buildings=[],roofMatrices=[],frameMatrices=[],glassMatrices=[],doorMatrices=[],unit=new THREE.Object3D(),cityGeo=new THREE.BoxGeometry(1,1,1);
  const addBuilding=(x,z,w,d,h,c)=>{
@@ -629,6 +653,7 @@ function openLobbyPhoneAction(action){
 }
 function openLobbyBusinessMenu(id,note=''){
  const b=OPEN_BUSINESSES.find(v=>v.id==id);if(!b)return;openStoreMenu=id;
+ if(id==='police')return show(`<h1>${b.name}</h1><small>Polizeistation der Stadt. Im Notfall ist die Streife unterwegs.</small><button onclick="closeOpenLobbyPanel()">ZURÜCK ZUR STADT</button>`);
  let items='';
  const button=(label,action)=>`<button onclick="openLobbyBusinessAction('${action}')">${label}</button>`;
  if(id=='market')items=button('Snack kaufen · $45','food');
@@ -871,12 +896,13 @@ async function respondInvite(id,status,code){if(!authClient||!accountUser||!['ac
 const FMT={sens:v=>v.toFixed(1)+'×',vol:v=>Math.round(v*100)+'%',fov:v=>v+'°',fogm:v=>Math.round(v*100)+'%',bright:v=>Math.round(v*100)+'%'};
 const rg=(l,k,mn,mx,st,af='')=>`<div class=r>${l}<span><input type=range min=${mn} max=${mx} step=${st} value=${S[k]} oninput="S.${k}=+this.value;this.nextElementSibling.textContent=FMT.${k}(S.${k});${af}save()"> <b>${FMT[k](S[k])}</b></span></div>`;
 const cb=(l,k,af='')=>`<div class=r>${l}<input type=checkbox ${S[k]?'checked':''} onchange="S.${k}=this.checked;${af}save()"></div>`;
-function applyAll(){const rs=[[320,192],[240,144],[160,96]][S.res]||[320,192];if(C.width!=rs[0])ren.setSize(rs[0],rs[1],false);$('crt').style.display=S.crt&&MAPK!='openlobby'?'':'none';cam.fov=S.fov;cam.updateProjectionMatrix();snow.visible=(MAPK=='inf'||MAPK=='ruin'||MAPK=='snow3')&&S.snow;for(const c of[C,PC]){c.style.filter='brightness('+S.bright+')';c.style.imageRendering=S.smooth?'auto':'pixelated'}setNight(S.night)}
-function resetS(f){const n=S.name;Object.assign(S,DEF);S.keys={...DK};BIND();S.name=n;fp=S.fpv;applyAll();save();settings(f)}
+function applyAll(){const ps1=S.graphics==='ps1',rs=ps1?([[320,192],[240,144],[160,96]][S.res]||[320,192]):[960,576];if(C.width!=rs[0]||C.height!=rs[1])ren.setSize(rs[0],rs[1],false);$('crt').style.display=S.crt&&MAPK!='openlobby'?'':'none';cam.fov=S.fov;cam.updateProjectionMatrix();snow.visible=(MAPK=='inf'||MAPK=='ruin'||MAPK=='snow3')&&S.snow;for(const c of[C,PC]){c.style.filter='brightness('+S.bright+')';c.style.imageRendering=ps1&&!S.smooth?'pixelated':'auto'}setNight(S.night)}
+function resetS(f){const n=S.name;Object.assign(S,DEF);S.graphics='hd';S.keys={...DK};BIND();S.name=n;fp=S.fpv;applyAll();save();settings(f)}
 function settings(f){show(`<h1>EINSTELLUNGEN</h1><small>STEUERUNG</small>
 ${rg('Maus-Empfindlichkeit','sens',.3,3,.1)}
 ${cb('Maus Y-Achse invertieren','inv')}
 <small>BILD</small>
+<div class=r>Grafikstil<select onchange="S.graphics=this.value;applyAll();save()"><option value="hd" ${S.graphics=='hd'?'selected':''}>HD-Grafik</option><option value="ps1" ${S.graphics=='ps1'?'selected':''}>PS1-Look</option></select></div>
 ${rg('Sichtfeld (FOV)','fov',50,90,1,'cam.fov=S.fov;cam.updateProjectionMatrix();')}
 ${rg('Sichtweite / Nebel','fogm',.5,1.6,.1,'setNight(S.night);')}
 ${rg('Helligkeit','bright',.6,1.4,.05,'applyAll();')}
@@ -888,7 +914,7 @@ ${cb('Schneefall','snow','applyAll();')}
 ${cb('Ego-Ansicht als Standard (Z wechselt)','fpv','fp=S.fpv;')}
 <small>SPIEL</small>
 <div class=r>Schwierigkeit<select onchange="S.diff=+this.value;save()">${['Leicht','Normal','Schwer'].map((n,i)=>`<option value=${i} ${S.diff==i?'selected':''}>${n}</option>`).join('')}</select></div>
-<div class=r>Auflösung<select onchange="S.res=+this.value;applyAll();save()">${['Hoch 320×192','Mittel 240×144','Niedrig 160×96'].map((n,i)=>`<option value=${i} ${S.res==i?'selected':''}>${n}</option>`).join('')}</select></div>
+${S.graphics==='ps1'?`<div class=r>PS1-Auflösung<select onchange="S.res=+this.value;applyAll();save()">${['Hoch 320×192','Mittel 240×144','Niedrig 160×96'].map((n,i)=>`<option value=${i} ${S.res==i?'selected':''}>${n}</option>`).join('')}</select></div>`:''}
 <small>HUD &amp; SOUND</small>
 ${cb('Minimap','map')}
 ${cb('FPS-Anzeige','fps')}
@@ -1012,7 +1038,7 @@ ZL.ontouchstart=e=>{e.preventDefault();if(jid!==null)return;const t=e.changedTou
 ZL.ontouchmove=e=>{e.preventDefault();const t=gt(e,jid);if(!t)return;const rad=RG.offsetWidth/2;let nx=(t.clientX-jx)/rad,ny=(t.clientY-jy)/rad;const m=Math.hypot(nx,ny);if(m>1){nx/=m;ny/=m}KN.style.transform='translate('+nx*rad*.9+'px,'+ny*rad*.9+'px)';K.KeyD=nx>.35;K.KeyA=nx<-.35;K.KeyS=ny>.35;K.KeyW=ny<-.35;K.Sprint=Math.hypot(nx,ny)>.93&&ny<-.3};
 ZL.ontouchend=ZL.ontouchcancel=e=>{e.preventDefault();if(gt(e,jid)){jid=null;jr()}};
 let lid=null,lx=0,ly=0;
-ZR.ontouchstart=e=>{e.preventDefault();if(lid!==null)return;const t=e.changedTouches[0];lid=t.identifier;lx=t.clientX;ly=t.clientY};
+ZR.ontouchstart=e=>{e.preventDefault();if(lid!==null)return;const t=e.changedTouches[0],r=C.getBoundingClientRect(),x=(t.clientX-r.left)*640/r.width,y=(t.clientY-r.top)*384/r.height;if(mode=='play'&&!hudEditing&&canvasHudTarget(x,y)==='radar'){BM=!BM;lid=t.identifier;lx=t.clientX;ly=t.clientY;return}lid=t.identifier;lx=t.clientX;ly=t.clientY};
 ZR.ontouchmove=e=>{e.preventDefault();const t=gt(e,lid);if(!t)return;turn(t.clientX-lx,t.clientY-ly);lx=t.clientX;ly=t.clientY};
 ZR.ontouchend=ZR.ontouchcancel=e=>{e.preventDefault();if(gt(e,lid))lid=null};
 const WG=document.createElement('div');WG.id='touch-weapon-bar';WG.style.cssText='position:absolute;left:36%;bottom:max(12px,env(safe-area-inset-bottom,0px));display:flex;gap:2.5px;padding:2.5px;border:1px solid #ffffff55;border-radius:9px;background:linear-gradient(180deg,#172231cc,#080d16dd);box-shadow:0 3px 10px #0008;pointer-events:none';T.appendChild(WG);
