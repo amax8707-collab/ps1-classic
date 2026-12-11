@@ -938,6 +938,7 @@ function hostL(tries=0,openCity=false){if(!hasName())return nameScr('h');openCit
   const id=nextId++,l=links[id]={id,c,n:'',ok:0};
   c.on('open',()=>{l.ok=1;tx(l,{t:'id',id,host:false});tx(l,hiM(0,S.name,S.skin|0,S.team|0));tx(l,{t:'map',m:NMAP,md:NMODE});if(netGame)tx(l,{t:'start',map:NMAP,late:1});if(mode=='lobby')lobby()});
   c.on('data',d=>{try{hm(l,d)}catch(x){}});c.on('close',()=>drop(l));c.on('error',()=>drop(l))})}
+function hostRankL(){NMODE='r';hostL()}
 function net(m){if(m.t=='id'){isHost=!!m.host;myId=m.id;ipbar();if(mode=='lobby')lobby()}
  else if(m.t=='hi'){const n=String(m.n).slice(0,12),sk=Number.isInteger(m.s)&&m.s>=0&&m.s<SKINS.length?m.s:undefined;if(!peers[m.id]){peers[m.id]={n,sk,tm:m.tm===1?1:0,x:0,z:0,a:0,h:100,k:0,d:0};hiSend()}else{peers[m.id].n=n;if(m.tm===0||m.tm===1)peers[m.id].tm=m.tm;if(sk!==undefined)peers[m.id].sk=sk};ipbar();if(mode=='lobby')lobby()}
  else if(m.t=='leave'){delete peers[m.id];if(pm2[m.id]){scene.remove(pm2[m.id]);delete pm2[m.id]}ipbar();if(mode=='lobby')lobby()}
@@ -975,7 +976,7 @@ function menu(first){
  ${first?`<button onclick="shop()">WAFFEN-SHOP · ◎ ${S.coins} COINS</button><button onclick="locker()">KISTEN & ARSENAL · ${S.own.length}/${CAT.length} WAFFEN</button>`:''}
  <button id="accountButton" onclick="openAccount('${first?'menu':'pause'}')">${accountUser?'FREUNDE · '+esc(accountUsername()):'KONTO / FREUNDE'}</button>
  ${first?`<div class="menu-mission"><small>SOLO-MISSION · 1</small><button class="menu-primary" onclick="solo()">INFILTRATION STARTEN</button><small>Erreiche den Stützpunkt im Norden und meide die Wachen.</small></div>
- <div class="menu-online"><button onclick="openLobbyMenu()">OPEN LOBBY</button><button onclick="hostL()">LOBBY HOSTEN</button><button onclick="joinS()">LOBBY BEITRETEN</button><button onclick="scores()">HIGHSCORES</button></div>`:`<button class="menu-primary" onclick="go()">WEITER</button>${netGame?"":`<button onclick="mode=0;go()">NEUSTART</button>`}<button onclick="leave();menu(true)">HAUPTMENÜ</button>`}
+ <div class="menu-online"><button onclick="openLobbyMenu()">OPEN LOBBY</button><button onclick="hostL()">LOBBY HOSTEN</button><button onclick="hostRankL()">DEATHMATCH RANG HOSTEN</button><button onclick="joinS()">LOBBY BEITRETEN</button><button onclick="scores()">HIGHSCORES</button></div>`:`<button class="menu-primary" onclick="go()">WEITER</button>${netGame?"":`<button onclick="mode=0;go()">NEUSTART</button>`}<button onclick="leave();menu(true)">HAUPTMENÜ</button>`}
  <small class="menu-help">WASD laufen · Feststelltaste ducken · Shift/Doppel-W sprinten · Q Karte · Maus/←→ Kamera · Esc Vollbild · F1 Einstellungen<br>Leertaste springen · R nachladen · G Granate werfen · H Granate wechseln · X Messer · E interagieren · 1-4 Waffen · Z Ansicht · N Tag/Nacht · Tab Punktetabelle<br>Kopfschuss = 3× Schaden · Online: Maus schießen, Rechtsklick zielen</small></div>`);
  U.className='main-menu';
 }
