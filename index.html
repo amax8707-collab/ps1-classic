@@ -219,7 +219,7 @@ function addOpenCar(x,z,color,dealer=false){
  g.position.set(x,y,z);g.rotation.y=Math.PI/2;CG.add(g);const solid=[x-3.65,x+3.65,z-2.05,z+2.05,y+2.5,y,0];solid[7]=1;solids.push(solid);
  const car={x,z,y,m:g,color,solid,dealer,locked:dealer&&!OPEN_STATE.vehicleOwned,model:selected&&selected.id||null,speed:selected&&selected.speed||16};OPEN_CARS.push(car);return car
 }
-const BF={inf:()=>{HS.forEach(h=>{room(h.x,h.z,h.w,h.d,4.2,h.c,0xf2f6fa,h.door);(h.p||[]).forEach(([dx,dz,w,d])=>box(h.x+dx,0,h.z+dz,w,3.6,d,h.c));(h.f||[]).forEach(([dx,dz,w,hh,d])=>box(h.x+dx,0,h.z+dz,w,hh,d,0x6b5a3a))});
+const BF={inf:()=>{HS.forEach(h=>{room(h.x,h.z,h.w,h.d,4.2,h.c,0xf2f6fa,h.door);(h.p||[]).forEach(([dx,dz,w,d])=>box(h.x+dx,0,h.z+dz,w,3.6,d,h.c))});
 room(0,-32,24,14,4.2,0x8d98a3,0xf2f6fa,'s');box(-18,hAt(-18,-30),-30,4,10,4,0x7c8791);box(18,hAt(18,-30),-30,4,10,4,0x7c8791);box(-18,hAt(-18,-30)+10,-30,6,2.4,6,0x3a4650,false);box(18,hAt(18,-30)+10,-30,6,2.4,6,0x3a4650,false);
 [[-8,-26],[8,-26],[-5,-27],[10,-24]].forEach(([x,z])=>box(x,hAt(x,z),z,2,1.4,2,0x6b5a3a));forest(70,free,true,true)},
 kas:()=>{const bw=(x,z,w,d,h,c)=>box(x,0,z,w,h,d,c,true,wm(c,w,h,d)),BR=0x8a6048,RF=0xd8d8d4;
